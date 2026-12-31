@@ -45,6 +45,9 @@
                 <NavigationViewItem Content="Paketi üret" Tag="5">
                     <NavigationViewItem.Icon><FontIcon Glyph="&#xE7B8;" /></NavigationViewItem.Icon>
                 </NavigationViewItem>
+                <NavigationViewItem Content="İnternetten alım" Tag="6">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE896;" /></NavigationViewItem.Icon>
+                </NavigationViewItem>
             </NavigationView.MenuItems>
 
             <NavigationView.PaneFooter>
@@ -146,6 +149,18 @@
                             <Button x:Name="OpenFolderBtn" Content="Klasörü Aç" Click="OpenFolderBtn_Click" Visibility="Collapsed" HorizontalAlignment="Left" />
                             <InfoBar IsOpen="True" Severity="Success" IsClosable="False"
                                      Message="ZIP'i Vercel veya Netlify'a sürüklemeniz yeterli. Kullanıcılar portal adresinden saniyeler içinde dosya göndermeye başlayabilir." />
+                        </StackPanel>
+
+                        <!-- Step 6 -->
+                        <StackPanel x:Name="Step6" Spacing="12" Visibility="Collapsed">
+                            <TextBlock Text="İnternetten alımı aç" FontSize="22" FontWeight="SemiBold" />
+                            <TextBlock Text="Yayınladığınız sitenin linkini buraya verin; Gen Flow siteye doğrudan bağlanır ve Gelen Kutusu'nu bu pencerede açar. Dosyalar sunucuya hiç uğramadan bu bilgisayara iner." Opacity="0.65" TextWrapping="Wrap" />
+                            <TextBox x:Name="SetupPortalUrlBox" Header="Site linkiniz (Vercel / Netlify)" PlaceholderText="https://portaliniz.vercel.app" />
+                            <CheckBox x:Name="ShortcutCheck" Content="Masaüstüne 'Gen Flow Alım' kısayolu ekle" IsChecked="True" />
+                            <TextBlock Text="Kısayol, Gen Flow'u doğrudan alım ekranında ve bu siteye bağlı açar; her seferinde link yazmanız gerekmez." Opacity="0.6" FontSize="12" TextWrapping="Wrap" />
+                            <Button x:Name="ConnectBtn" Content="Siteye Bağlan ve Alımı Aç" Click="ConnectBtn_Click"
+                                    Style="{StaticResource AccentButtonStyle}" HorizontalAlignment="Left" Padding="20,10" />
+                            <InfoBar x:Name="SetupReceiveBar" IsOpen="False" Severity="Informational" IsClosable="True" />
                         </StackPanel>
 
                         <InfoBar x:Name="ErrorBar" IsOpen="False" Severity="Error" IsClosable="True" />

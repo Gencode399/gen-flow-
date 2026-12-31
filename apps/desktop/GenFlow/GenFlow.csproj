@@ -17,7 +17,7 @@
     <PublishTrimmed>false</PublishTrimmed>
     <ApplicationIcon>Assets\GenFlow.ico</ApplicationIcon>
     <AssemblyName>GenFlow</AssemblyName>
-    <Version>1.1.0</Version>
+    <Version>1.2.0</Version>
     <Authors>Gen Flow</Authors>
     <Description>Gen Flow — kişiye özel, sunucusuz (P2P) dosya aktarım portalı kurulum sihirbazı</Description>
   </PropertyGroup>

@@ -17,6 +17,7 @@ public sealed partial class MainWindow : Window
     private readonly AppSettings _appSettings = AppSettings.Load();
     private string? _lastZip;
     private bool _downloadHookAttached;
+    private bool _autoStarted;
 
     public MainWindow()
     {
@@ -30,25 +31,50 @@ public sealed partial class MainWindow : Window
 
         PortalUrlBox.Text = _appSettings.PortalUrl;
         InboxFolderBox.Text = _appSettings.InboxFolder;
+        SetupPortalUrlBox.Text = _appSettings.PortalUrl;
 
         ShowStep(1);
+
+        // Launched from the "Gen Flow Alım" desktop shortcut:
+        // open the receiver and connect to the saved site right away.
+        var argv = Environment.GetCommandLineArgs();
+        if (argv.Contains("--receive"))
+        {
+            var portalArg = GetArgValue(argv, "--portal");
+            if (!string.IsNullOrWhiteSpace(portalArg))
+            {
+                _appSettings.PortalUrl = portalArg;
+                _appSettings.Save();
+                PortalUrlBox.Text = portalArg;
+                SetupPortalUrlBox.Text = portalArg;
+            }
+            ShowReceive();
+            Activated += async (_, _) =>
+            {
+                if (_autoStarted) return;
+                _autoStarted = true;
+                await StartReceiveAsync();
+            };
+        }
     }
 
     private void ShowStep(int step)
     {
-        _step = Math.Clamp(step, 1, 5);
+        _step = Math.Clamp(step, 1, 6);
         Step1.Visibility = _step == 1 ? Visibility.Visible : Visibility.Collapsed;
         Step2.Visibility = _step == 2 ? Visibility.Visible : Visibility.Collapsed;
         Step3.Visibility = _step == 3 ? Visibility.Visible : Visibility.Collapsed;
         Step4.Visibility = _step == 4 ? Visibility.Visible : Visibility.Collapsed;
         Step5.Visibility = _step == 5 ? Visibility.Visible : Visibility.Collapsed;
+        Step6.Visibility = _step == 6 ? Visibility.Visible : Visibility.Collapsed;
         ReceivePanel.Visibility = Visibility.Collapsed;
         WizardScroll.Visibility = Visibility.Visible;
         BackBtn.IsEnabled = _step > 1;
         BackBtn.Visibility = Visibility.Visible;
-        NextBtn.Visibility = _step == 5 ? Visibility.Collapsed : Visibility.Visible;
+        NextBtn.Visibility = _step == 6 ? Visibility.Collapsed : Visibility.Visible;
         ErrorBar.IsOpen = false;
         if (_step == 5) UpdateSummary();
+        if (_step == 6) SetupPortalUrlBox.Text = _appSettings.PortalUrl;
 
         _syncingNav = true;
         Nav.SelectedItem = Nav.MenuItems[_step - 1];
@@ -66,8 +92,9 @@ public sealed partial class MainWindow : Window
         if (args.SelectedItemContainer?.Tag is not string tag || !int.TryParse(tag, out var target)) return;
         if (target == _step) return;
         // Leaving the identity step with invalid values would produce a broken
-        // package, so validate before any jump.
-        if (!Collect())
+        // package, so validate before a jump — except to the receive step,
+        // which only needs the site link.
+        if (target != 6 && !Collect())
         {
             ShowStep(_step);
             return;
@@ -178,7 +205,9 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private async void StartReceiveBtn_Click(object sender, RoutedEventArgs e)
+    private async void StartReceiveBtn_Click(object sender, RoutedEventArgs e) => await StartReceiveAsync();
+
+    private async Task StartReceiveAsync()
     {
         var url = PortalUrlBox.Text.Trim();
         if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) ||
@@ -262,5 +291,73 @@ public sealed partial class MainWindow : Window
         var folder = string.IsNullOrWhiteSpace(InboxFolderBox.Text) ? _appSettings.InboxFolder : InboxFolderBox.Text.Trim();
         Directory.CreateDirectory(folder);
         Process.Start(new ProcessStartInfo("explorer.exe", "\"" + folder + "\"") { UseShellExecute = true });
+    }
+
+    // ---- Setup step 6: link -> shortcut -> direct connection -------------
+
+    private static string? GetArgValue(string[] argv, string name)
+    {
+        for (var i = 0; i < argv.Length - 1; i++)
+            if (argv[i] == name) return argv[i + 1];
+        return null;
+    }
+
+    private async void ConnectBtn_Click(object sender, RoutedEventArgs e)
+    {
+        var url = SetupPortalUrlBox.Text.Trim();
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) ||
+            (uri.Scheme != Uri.UriSchemeHttps && uri.Scheme != Uri.UriSchemeHttp))
+        {
+            SetupReceiveBar.Severity = InfoBarSeverity.Error;
+            SetupReceiveBar.Message = "Geçerli bir site linki girin (https://...). Önce 5. adımda paketi üretip Vercel/Netlify'a yükleyin.";
+            SetupReceiveBar.IsOpen = true;
+            return;
+        }
+
+        _appSettings.PortalUrl = url;
+        _appSettings.Save();
+        PortalUrlBox.Text = url;
+
+        if (ShortcutCheck.IsChecked == true)
+        {
+            try
+            {
+                CreateDesktopShortcut(url);
+                SetupReceiveBar.Severity = InfoBarSeverity.Success;
+                SetupReceiveBar.Message = "Masaüstü kısayolu eklendi: 'Gen Flow Alım'. Şimdi siteye bağlanılıyor...";
+            }
+            catch (Exception ex)
+            {
+                SetupReceiveBar.Severity = InfoBarSeverity.Warning;
+                SetupReceiveBar.Message = "Kısayol eklenemedi (" + ex.Message + "). Bağlantı yine de açılıyor.";
+            }
+            SetupReceiveBar.IsOpen = true;
+        }
+
+        ShowReceive();
+        await StartReceiveAsync();
+    }
+
+    /// <summary>
+    /// Creates "Gen Flow Alım.lnk" on the desktop. The shortcut launches
+    /// GenFlow.exe with --receive --portal so receiving starts immediately.
+    /// </summary>
+    private static void CreateDesktopShortcut(string portalUrl)
+    {
+        var desktop = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+        var linkPath = Path.Combine(desktop, "Gen Flow Alım.lnk");
+        var exe = Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, "GenFlow.exe");
+
+        var shellType = Type.GetTypeFromProgID("WScript.Shell")
+            ?? throw new InvalidOperationException("WScript.Shell kullanılamıyor");
+        dynamic shell = Activator.CreateInstance(shellType)!;
+        dynamic shortcut = shell.CreateShortcut(linkPath);
+        shortcut.TargetPath = exe;
+        shortcut.Arguments = "--receive --portal \"" + portalUrl + "\"";
+        shortcut.WorkingDirectory = AppContext.BaseDirectory;
+        var icon = Path.Combine(AppContext.BaseDirectory, "Assets", "GenFlow.ico");
+        if (File.Exists(icon)) shortcut.IconLocation = icon;
+        shortcut.Description = "Gen Flow — internetten doğrudan dosya al";
+        shortcut.Save();
     }
 }
