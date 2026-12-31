@@ -261,6 +261,6 @@ public sealed partial class MainWindow : Window
     {
         var folder = string.IsNullOrWhiteSpace(InboxFolderBox.Text) ? _appSettings.InboxFolder : InboxFolderBox.Text.Trim();
         Directory.CreateDirectory(folder);
-        Process.Start(new ProcessStartInfo("explorer.exe", $""{folder}"") { UseShellExecute = true });
+        Process.Start(new ProcessStartInfo("explorer.exe", "\"" + folder + "\"") { UseShellExecute = true });
     }
 }
