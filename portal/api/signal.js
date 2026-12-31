@@ -6,6 +6,8 @@ const MAX_STORE = 500;
 
 // Module-level store (warm lambda reuse). Persistent across invocations on a warm instance.
 const globalStore = globalThis.__GENFLOW_ROOMS__ || (globalThis.__GENFLOW_ROOMS__ = new Map());
+const presence = globalThis.__GENFLOW_PRESENCE__ || (globalThis.__GENFLOW_PRESENCE__ = { lastReceiverAt: 0 });
+const RECEIVER_ONLINE_MS = 15000;
 
 function clean() {
   const now = Date.now();
@@ -82,6 +84,7 @@ export default async function handler(req, res) {
     }
 
     if (action === 'inbox') {
+      presence.lastReceiverAt = Date.now();
       clean();
       const rooms = [];
       for (const [k, v] of globalStore) {
@@ -91,6 +94,14 @@ export default async function handler(req, res) {
       }
       rooms.sort((a, b2) => b2.created - a.created);
       return ok(res, { rooms: rooms.slice(0, 50) });
+    }
+
+    if (action === 'presence') {
+      return ok(res, {
+        receiverOnline: Date.now() - presence.lastReceiverAt < RECEIVER_ONLINE_MS,
+        lastReceiverAt: presence.lastReceiverAt || null,
+        serverTime: Date.now()
+      });
     }
 
     if (action === 'poll') {

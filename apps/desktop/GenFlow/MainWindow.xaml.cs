@@ -1,8 +1,13 @@
 using System.Diagnostics;
+using System.Net.Http;
+using System.Text;
+using System.Text.Json;
 using GenFlow.Models;
 using GenFlow.Services;
+using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
 using Microsoft.Web.WebView2.Core;
 using Windows.Storage.Pickers;
 using WinRT.Interop;
@@ -18,6 +23,8 @@ public sealed partial class MainWindow : Window
     private string? _lastZip;
     private bool _downloadHookAttached;
     private bool _autoStarted;
+    private readonly HttpClient _http = new();
+    private DispatcherQueueTimer? _inboxTimer;
 
     public MainWindow()
     {
@@ -38,7 +45,7 @@ public sealed partial class MainWindow : Window
         // Launched from the "Gen Flow Alım" desktop shortcut:
         // open the receiver and connect to the saved site right away.
         var argv = Environment.GetCommandLineArgs();
-        if (argv.Contains("--receive"))
+        if (argv.Contains("--receive") || !string.IsNullOrWhiteSpace(_appSettings.PortalUrl))
         {
             var portalArg = GetArgValue(argv, "--portal");
             if (!string.IsNullOrWhiteSpace(portalArg))
@@ -241,6 +248,8 @@ public sealed partial class MainWindow : Window
             ReceiveBar.Message = $"Alım açık: {uri.Host} -> {_appSettings.InboxFolder}";
             ReceiveBar.IsOpen = true;
             ReceiveLog.Text = "Gelen Kutusu açık. Gönderen kod ürettiğinde dosyalar otomatik buraya iner.";
+            StartDashboardPolling();
+            await PollInboxAsync();
         }
         catch (Exception ex)
         {
@@ -359,5 +368,129 @@ public sealed partial class MainWindow : Window
         if (File.Exists(icon)) shortcut.IconLocation = icon;
         shortcut.Description = "Gen Flow — internetten doğrudan dosya al";
         shortcut.Save();
+    }
+
+    // ---- Native dashboard: talks to the site's signal API directly -------
+
+    private void StartDashboardPolling()
+    {
+        if (_inboxTimer != null) return;
+        _inboxTimer = DispatcherQueue.CreateTimer();
+        _inboxTimer.Interval = TimeSpan.FromSeconds(5);
+        _inboxTimer.Tick += async (_, _) => await PollInboxAsync();
+        _inboxTimer.Start();
+    }
+
+    private async void RefreshInboxBtn_Click(object sender, RoutedEventArgs e) => await PollInboxAsync();
+
+    private void SetStatus(bool online, string text)
+    {
+        StatusDot.Fill = new SolidColorBrush(online ? Microsoft.UI.Colors.SeaGreen : Microsoft.UI.Colors.IndianRed);
+        StatusText.Text = text;
+    }
+
+    /// <summary>
+    /// One round-trip to the deployed site: proves the server is up and
+    /// returns every waiting transfer. Also registers this app as the
+    /// online receiver, which the web sender sees as "Alıcı çevrimiçi".
+    /// </summary>
+    private async Task PollInboxAsync()
+    {
+        var url = PortalUrlBox.Text.Trim().TrimEnd('/');
+        if (!Uri.TryCreate(url, UriKind.Absolute, out _)) return;
+        try
+        {
+            var payload = JsonSerializer.Serialize(new { action = "inbox", peerId = _appSettings.PeerId });
+            using var content = new StringContent(payload, Encoding.UTF8, "application/json");
+            using var resp = await _http.PostAsync(url + "/api/signal", content);
+            resp.EnsureSuccessStatusCode();
+            using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync());
+
+            SetStatus(true, "Sunucu açık · alıcı çevrimiçi");
+            RenderInbox(doc.RootElement);
+        }
+        catch (Exception ex)
+        {
+            SetStatus(false, "Sunucuya ulaşılamıyor");
+            ReceiveLog.Text = "Bağlantı denetimi başarısız: " + ex.Message;
+        }
+    }
+
+    private void RenderInbox(JsonElement root)
+    {
+        InboxItems.Children.Clear();
+        var rooms = root.TryGetProperty("rooms", out var r) ? r : default;
+        var count = rooms.ValueKind == JsonValueKind.Array ? rooms.GetArrayLength() : 0;
+        InboxEmptyText.Visibility = count == 0 ? Visibility.Visible : Visibility.Collapsed;
+
+        if (count == 0) return;
+        foreach (var room in rooms.EnumerateArray())
+        {
+            var code = room.GetProperty("room").GetString() ?? "";
+            var names = new List<string>();
+            long total = 0;
+            if (room.TryGetProperty("manifest", out var manifest) &&
+                manifest.TryGetProperty("files", out var files))
+            {
+                foreach (var f in files.EnumerateArray())
+                {
+                    names.Add(f.GetProperty("name").GetString() ?? "dosya");
+                    total += f.TryGetProperty("size", out var s) ? s.GetInt64() : 0;
+                }
+            }
+            var when = room.TryGetProperty("created", out var c)
+                ? DateTimeOffset.FromUnixTimeMilliseconds(c.GetInt64()).LocalDateTime.ToString("HH:mm")
+                : "";
+
+            var border = new Border
+            {
+                BorderBrush = new SolidColorBrush(Microsoft.UI.Colors.Gray),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(6),
+                Padding = new Thickness(12, 8, 12, 8)
+            };
+            var grid = new Grid { ColumnSpacing = 12 };
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+            var info = new StackPanel { Spacing = 2 };
+            info.Children.Add(new TextBlock { Text = $"Kod: {code}", FontWeight = Microsoft.UI.Text.FontWeights.SemiBold });
+            info.Children.Add(new TextBlock
+            {
+                Text = $"{names.Count} dosya · {total / 1024d / 1024d:0.##} MB · {when}",
+                Opacity = 0.65, FontSize = 12
+            });
+            info.Children.Add(new TextBlock
+            {
+                Text = string.Join(", ", names), Opacity = 0.65, FontSize = 12,
+                TextWrapping = TextWrapping.Wrap
+            });
+            Grid.SetColumn(info, 0);
+            grid.Children.Add(info);
+
+            var join = new Button { Content = "İndir", Tag = code, VerticalAlignment = VerticalAlignment.Center };
+            join.Click += JoinTransfer_Click;
+            Grid.SetColumn(join, 1);
+            grid.Children.Add(join);
+
+            border.Child = grid;
+            InboxItems.Children.Add(border);
+        }
+    }
+
+    private async void JoinTransfer_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button btn || btn.Tag is not string code) return;
+        var safe = new string(code.Where(char.IsLetterOrDigit).ToArray()).ToUpperInvariant();
+        ReceiveLog.Text = $"Aktarıma bağlanılıyor: {safe} ...";
+        try
+        {
+            await ReceiverWeb.EnsureCoreWebView2Async();
+            await ReceiverWeb.ExecuteScriptAsync($"window.__gfReceive && window.__gfReceive('{safe}')");
+        }
+        catch (Exception ex)
+        {
+            ReceiveLog.Text = "Aktarım başlatılamadı: " + ex.Message;
+        }
     }
 }

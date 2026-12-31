@@ -10,6 +10,7 @@ namespace GenFlow.Services;
 public sealed class AppSettings
 {
     public string PortalUrl { get; set; } = "";
+    public string PeerId { get; set; } = Guid.NewGuid().ToString("N");
     public string InboxFolder { get; set; } = DefaultInbox();
 
     private static string FilePath => Path.Combine(

@@ -128,7 +128,7 @@ footer{padding:18px 0 26px;color:var(--muted);font-size:12px;margin-top:auto}
         <h2>Dosyalarını gönder</h2>
         <span>Seçtiğin dosyalar alıcının tarayıcısına doğrudan, şifreli ve sunucudan geçmeden aktarılır.</span>
       </div>
-      <span class="limit">Dosya başına en fazla __GENFLOW_MAXSIZE__</span>
+      <span class="limit">Dosya başına en fazla __GENFLOW_MAXSIZE__ · <span id="recvStatus">Alıcı durumu denetleniyor…</span></span>
     </div>
     <div class="drop" id="drop" role="button" tabindex="0" aria-label="Dosya seç">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
@@ -277,6 +277,8 @@ async function startSend(code){
   $('codeModal').classList.add('show');
   $('roomCode').textContent = room;
   $('codeHint').textContent = `${files.length} dosya · ${fmt(files.reduce((a,f)=>a+f.size,0))} · 7 gün geçerli`;
+  const online = await checkReceiver();
+  if(!online) $('modalStatus').textContent = 'Alıcı şu an çevrimdışı. Bu pencereyi açık tutun; alıcı bağlandığı anda aktarım otomatik başlar.';
   $('closeModalBtn').textContent = 'Beklemede Kalman';
   $('modalStatus').textContent = 'Alıcının bağlanması bekleniyor…';
   setStatus('Alıcı bekleniyor… kodü paylaş.');
@@ -571,6 +573,24 @@ if(new URLSearchParams(location.search).get('mode')==='inbox' || location.hash==
 }
 // While the inbox is on screen, watch for senders starting a new transfer.
 setInterval(()=>{ if($('viewInbox').style.display!=='none') loadInbox(); }, 10000);
+
+// Is a receiver (browser inbox or the Gen Flow desktop app) online right now?
+// The signal server only tracks presence timestamps; no file data is involved.
+async function checkReceiver(){
+  try{
+    const j = await sig('presence');
+    const el = $('recvStatus');
+    if(j.receiverOnline){ el.textContent = 'Alıcı çevrimiçi — hemen gönderebilirsiniz'; el.style.color = 'var(--ok)'; }
+    else { el.textContent = 'Alıcı çevrimdışı — kod oluşur ama alıcı bağlanana kadar bekler'; el.style.color = 'var(--muted)'; }
+    return j.receiverOnline;
+  }catch(e){ $('recvStatus').textContent = 'Sunucuya ulaşılamıyor'; return false; }
+}
+checkReceiver();
+setInterval(checkReceiver, 5000);
+
+// Bridge for the Gen Flow desktop app: it lists transfers natively and
+// joins one by calling this function inside its embedded WebView2.
+window.__gfReceive = code => receive(code);
 </script>
 </body>
 </html>
