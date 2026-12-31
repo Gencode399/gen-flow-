@@ -1,0 +1,52 @@
+name: Build Gen Flow (Windows)
+
+on:
+  push:
+    branches: ["arena/**", "main"]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  portal-check:
+    name: Portal sözdizimi kontrolü
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: JavaScript kontrolü
+        run: |
+          node --check portal/api/signal.js
+          node --check portal/netlify/functions/signal.js
+          node -e "JSON.parse(require('fs').readFileSync('portal/vercel.json','utf8')); console.log('vercel.json OK')"
+      - name: Portal paketi önizlemesi üret
+        run: node tools/generate-package.mjs --name "Gen Flow" --slug preview --out /tmp/genflow-preview
+      - uses: actions/upload-artifact@v4
+        with:
+          name: genflow-portal-preview
+          path: /tmp/genflow-preview
+
+  build-desktop:
+    name: WinUI 3 .exe derle
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: WinUI 3 uygulamasını yayınla (x64, self-contained)
+        shell: pwsh
+        run: |
+          dotnet publish apps/desktop/GenFlow/GenFlow.csproj `
+            -c Release -r win-x64 `
+            -o publish/GenFlow
+      - name: EXE kontrolü
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "publish/GenFlow/GenFlow.exe")) { throw "GenFlow.exe üretilemedi" }
+          Get-ChildItem publish/GenFlow | Select-Object Name, Length
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GenFlow-Windows-x64
+          path: publish/GenFlow

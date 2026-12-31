@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="theme-color" content="#0b0f1a" />
+<title>__GENFLOW_TITLE__</title>
+<link rel="icon" href="/icon.png" />
+<style>
+:root{
+  --bg:#0b0f1a; --bg2:#111827; --surface:rgba(255,255,255,.045);
+  --surface-2:rgba(255,255,255,.075); --border:rgba(255,255,255,.10);
+  --text:#eef2ff; --muted:#94a3b8; --accent:#38bdf8; --accent2:#a78bfa;
+  --ok:#34d399; --warn:#fbbf24; --err:#fb7185; --radius:18px;
+  --shadow:0 24px 60px rgba(0,0,0,.45);
+}
+[data-theme="light"]{
+  --bg:#f4f7fc; --bg2:#e8eef8; --surface:rgba(255,255,255,.85);
+  --surface-2:rgba(15,23,42,.04); --border:rgba(15,23,42,.10);
+  --text:#0f172a; --muted:#64748b; --accent:#0284c7; --accent2:#7c3aed;
+  --shadow:0 20px 50px rgba(15,23,42,.10);
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;font-family:"Segoe UI Variable","Segoe UI",system-ui,-apple-system,sans-serif;color:var(--text);background:var(--bg)}
+body{background:radial-gradient(1100px 600px at 12% -10%,color-mix(in srgb,var(--accent) 18%,transparent),transparent 60%),radial-gradient(900px 600px at 92% 0%,color-mix(in srgb,var(--accent2) 16%,transparent),transparent 60%),var(--bg);display:flex;flex-direction:column}
+a{color:var(--accent);text-decoration:none}
+button,input,select{font:inherit}
+.wrap{width:min(1040px,calc(100% - 32px));margin:0 auto}
+header{display:flex;align-items:center;gap:14px;padding:20px 0 14px}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.brand img{width:42px;height:42px;border-radius:12px;box-shadow:0 8px 24px rgba(56,189,248,.22)}
+.brand h1{font-size:20px;margin:0;letter-spacing:-.02em;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand p{font-size:12px;color:var(--muted);margin:2px 0 0}
+.spacer{flex:1}
+.badge{display:inline-flex;align-items:center;gap:7px;padding:7px 12px;border-radius:999px;border:1px solid var(--border);background:var(--surface);font-size:12px;color:var(--muted);white-space:nowrap}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 10px var(--ok)}
+.icon-btn{width:38px;height:38px;display:grid;place-items:center;border-radius:12px;border:1px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer;transition:.15s}
+.icon-btn:hover{background:var(--surface-2);transform:translateY(-1px)}
+nav{display:flex;gap:6px;padding:6px;border-radius:15px;background:var(--surface);border:1px solid var(--border);width:fit-content;margin-bottom:22px}
+nav button{border:0;background:transparent;color:var(--muted);padding:10px 18px;border-radius:11px;cursor:pointer;font-weight:600;font-size:14px;display:flex;align-items:center;gap:8px;transition:.15s}
+nav button.active{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;box-shadow:0 6px 20px color-mix(in srgb,var(--accent) 30%,transparent)}
+nav button:hover:not(.active){color:var(--text);background:var(--surface-2)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:28px;box-shadow:var(--shadow);backdrop-filter:blur(20px)}
+.hero{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:22px}
+.hero h2{margin:0;font-size:28px;letter-spacing:-.03em}
+.hero span{color:var(--muted);font-size:14px;display:block;margin-top:6px}
+.drop{border:2px dashed var(--border);border-radius:16px;padding:52px 20px;text-align:center;cursor:pointer;transition:.2s;background:var(--surface-2)}
+.drop:hover,.drop.over{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 9%,transparent);transform:scale(1.005)}
+.drop .ring{width:66px;height:66px;margin:0 auto 16px;border-radius:20px;display:grid;place-items:center;background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 22%,transparent),color-mix(in srgb,var(--accent2) 22%,transparent));border:1px solid var(--border)}
+.drop h3{margin:0 0 6px;font-size:18px}
+.drop p{margin:0;color:var(--muted);font-size:13px}
+.filelist{display:flex;flex-direction:column;gap:8px;margin-top:16px}
+.file{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;background:var(--surface-2);border:1px solid var(--border);font-size:13px}
+.file .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.file .sz{color:var(--muted);white-space:nowrap}
+.file .rm{border:0;background:transparent;color:var(--err);cursor:pointer;font-size:18px;line-height:1;padding:0 4px}
+.actions{display:flex;align-items:center;gap:12px;margin-top:20px;flex-wrap:wrap}
+.btn{border:0;border-radius:12px;padding:12px 20px;font-weight:700;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;gap:9px;transition:.15s;color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:0 8px 24px color-mix(in srgb,var(--accent) 26%,transparent)}
+.btn:hover{transform:translateY(-1px);filter:brightness(1.07)}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.btn.ghost{background:var(--surface-2);color:var(--text);border:1px solid var(--border);box-shadow:none}
+.btn.sm{padding:8px 14px;font-size:12px}
+.progress{height:8px;border-radius:99px;background:var(--surface-2);overflow:hidden;margin-top:16px;display:none}
+.progress.show{display:block}
+.progress i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--accent2),var(--ok));transition:width .15s}
+.status{margin-top:12px;font-size:13px;color:var(--muted);min-height:20px}
+.status.err{color:var(--err)}
+.status.ok{color:var(--ok)}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;padding:4px 9px;border-radius:999px;background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok)}
+.inbox{display:flex;flex-direction:column;gap:12px}
+.room{border:1px solid var(--border);border-radius:14px;padding:16px 18px;background:var(--surface-2);display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.room .info{flex:1;min-width:180px}
+.room .info strong{font-size:14px;display:block}
+.room .info small{color:var(--muted);font-size:12px}
+.empty{text-align:center;padding:52px 20px;color:var(--muted)}
+.empty .ring{width:62px;height:62px;margin:0 auto 14px;border-radius:20px;display:grid;place-items:center;background:var(--surface-2);border:1px solid var(--border)}
+.notice{font-size:12px;color:var(--muted);line-height:1.6;margin-top:22px;padding-top:16px;border-top:1px solid var(--border);display:flex;gap:10px;align-items:flex-start}
+.modal{position:fixed;inset:0;background:rgba(3,7,18,.72);backdrop-filter:blur(8px);display:none;place-items:center;z-index:30;padding:20px}
+.modal.show{display:grid}
+.modal .card{width:min(460px,100%);text-align:center}
+.modal h3{margin:0 0 8px}
+.big-code{font-size:32px;font-weight:800;letter-spacing:.22em;margin:20px 0 8px;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+footer{padding:20px 0 28px;text-align:center;color:var(--muted);font-size:12px;margin-top:auto}
+@media(max-width:640px){.card{padding:20px}.hero h2{font-size:22px}.drop{padding:36px 14px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <img src="/icon.png" alt="Gen Flow" />
+      <div>
+        <h1>__GENFLOW_TITLE__</h1>
+        <p>__GENFLOW_OWNER__ · Doğrudan cihazdan cihaza</p>
+      </div>
+    </div>
+    <div class="spacer"></div>
+    <div class="badge"><span class="dot"></span> P2P · Sunucuda saklanmaz</div>
+    <button class="icon-btn" id="themeBtn" title="Tema değiştir" aria-label="Tema değiştir">◐</button>
+  </header>
+
+  <nav>
+    <button id="tabSend" class="active">⬆ Dosya Gönder</button>
+    <button id="tabInbox">⬇ Gelen Kutusu <span class="pill" id="inboxCount" style="display:none">0</span></button>
+  </nav>
+
+  <section id="viewSend" class="card">
+    <div class="hero">
+      <div>
+        <h2>Dosyalarını gönder</h2>
+        <span>Seçtiğin dosyalar alıcının tarayıcısına doğrudan, şifreli ve sunucudan geçmeden aktarılır.</span>
+      </div>
+      <span class="badge">Maks. __GENFLOW_MAXSIZE__ / dosya</span>
+    </div>
+    <div class="drop" id="drop">
+      <div class="ring">
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+      </div>
+      <h3>Dosyaları buraya sürükle veya tıkla</h3>
+      <p>Birden fazla dosya seçebilirsin · 7 gün içinde alınmalı</p>
+      <input type="file" id="fileInput" multiple hidden />
+    </div>
+    <div class="filelist" id="fileList"></div>
+    <div class="actions">
+      <button class="btn" id="sendBtn" disabled>⚡ Gönderim Kodunu Üret</button>
+      <button class="btn ghost" id="resetBtn" style="display:none">Temizle</button>
+    </div>
+    <div class="progress" id="prog"><i id="progBar"></i></div>
+    <div class="status" id="status"></div>
+  </section>
+
+  <section id="viewInbox" class="card" style="display:none">
+    <div class="hero">
+      <div>
+        <h2>Gelen Kutusu</h2>
+        <span>Sana gönderilen aktarımlar burada görünür. Dosyalar yalnızca indirildiğinde cihazına geçer.</span>
+      </div>
+      <button class="btn ghost sm" id="refreshBtn">↻ Yenile</button>
+    </div>
+    <div class="inbox" id="inboxList"></div>
+  </section>
+
+  <div class="notice">
+    <span>🔒</span>
+    <span>Gen Flow dosyalarını hiçbir sunucuda tutmaz. Aktarım WebRTC ile iki tarayıcı arasında doğrudan ve uçtan uca şifreli gerçekleşir; gönderen ve alıcı aynı anda bağlı olmalıdır. Sinyal mesajları ve oda kayıtları en fazla 7 gün sonra otomatik silinir.</span>
+  </div>
+
+  <footer>Gen Flow · Kişiye özel dosya aktarım portalı</footer>
+</div>
+
+<div class="modal" id="codeModal">
+  <div class="card">
+    <h3>Gönderim Kodun Hazır</h3>
+    <p style="color:var(--muted);font-size:13px;margin:0">Bu kodu alıcıya ilet. Alıcı aynı portalda <b>Gelen Kutusu</b>'ndan kodu girip dosyaları indirir.</p>
+    <div class="big-code" id="roomCode">------</div>
+    <p style="color:var(--muted);font-size:12px;margin:0 0 20px" id="codeHint"></p>
+    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+      <button class="btn" id="copyBtn">Kodu Kopyala</button>
+      <button class="btn ghost" id="closeModalBtn">Beklemede Kalman</button>
+    </div>
+    <div class="status" id="modalStatus"></div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   GEN FLOW — Peer-to-peer file transfer, zero server storage
+   ============================================================ */
+const CFG = __GENFLOW_CONFIG__;
+const MAX_BYTES = CFG.maxBytes || 250 * 1024 * 1024;
+const CHUNK = 48 * 1024; // fits safely in SCTP data channel
+const PB = new Uint8Array([0x47,0x46,0x4c,0x4f,0x57,0x01,0x00,0x00,0x00]); // "GFLOW" + uint32 msg id
+
+const $ = id => document.getElementById(id);
+const fmt = b => b < 1024 ? b+' B' : b < 1048576 ? (b/1024).toFixed(1)+' KB' : b < 1073741824 ? (b/1048576).toFixed(1)+' MB' : (b/1073741824).toFixed(2)+' GB';
+const rnd = () => Math.random().toString(36).slice(2,10).toUpperCase();
+const peerId = CFG.peerId || rnd()+rnd();
+const peerKey = 'gf_peer_'+location.host;
+const themeKey = 'gf_theme_'+location.host;
+window.__GENFLOW_PEER_ID__ = peerId;
+
+function setStatus(msg, cls='') { const s=$('status'); s.textContent=msg; s.className='status '+cls; }
+function setProg(pct) { $('prog').classList.add('show'); $('progBar').style.width=Math.max(0,Math.min(100,pct))+'%'; }
+function hideProg() { $('prog').classList.remove('show'); $('progBar').style.width='0%'; }
+
+// Theme
+function applyTheme(t){ document.documentElement.dataset.theme=t; try{localStorage.setItem(themeKey,t)}catch(e){} }
+try{ applyTheme(localStorage.getItem(themeKey) || CFG.theme || 'dark') }catch(e){ applyTheme(CFG.theme||'dark') }
+$('themeBtn').onclick = () => applyTheme(document.documentElement.dataset.theme==='light'?'dark':'light');
+
+// Tabs
+function tab(which){
+  $('tabSend').classList.toggle('active',which==='send');
+  $('tabInbox').classList.toggle('active',which==='inbox');
+  $('viewSend').style.display = which==='send'?'':'none';
+  $('viewInbox').style.display = which==='inbox'?'':'none';
+  if(which==='inbox') loadInbox();
+}
+$('tabSend').onclick=()=>tab('send'); $('tabInbox').onclick=()=>tab('inbox');
+$('refreshBtn').onclick=loadInbox;
+
+// ---------- Files (sender) ----------
+let files = [];
+function renderFiles(){
+  const el=$('fileList'); el.innerHTML='';
+  files.forEach((f,i)=>{
+    const d=document.createElement('div'); d.className='file';
+    d.innerHTML=`<span>📄</span><span class="nm"></span><span class="sz">${fmt(f.size)}</span><button class="rm" title="Kaldır">×</button>`;
+    d.querySelector('.nm').textContent=f.name;
+    d.querySelector('.rm').onclick=()=>{ files.splice(i,1); renderFiles(); };
+    el.appendChild(d);
+  });
+  $('sendBtn').disabled = files.length===0;
+}
+function addFiles(list){
+  let err='';
+  for(const f of list){
+    if(f.size > MAX_BYTES){ err=`"${f.name}" ${fmt(MAX_BYTES)} sınırını aşıyor.`; continue; }
+    files.push(f);
+  }
+  renderFiles();
+  if(err) setStatus(err,'err');
+}
+$('drop').onclick=()=>$('fileInput').click();
+$('fileInput').onchange=e=>{ addFiles(e.target.files); e.target.value=''; };
+['dragenter','dragover'].forEach(ev=>$('drop').addEventListener(ev,e=>{e.preventDefault();$('drop').classList.add('over')}));
+['dragleave','drop'].forEach(ev=>$('drop').addEventListener(ev,e=>{e.preventDefault();$('drop').classList.remove('over')}));
+$('drop').addEventListener('drop',e=>addFiles(e.dataTransfer.files));
+$('resetBtn').onclick=()=>{ files=[]; renderFiles(); $('resetBtn').style.display='none'; hideProg(); setStatus(''); };
+
+// ---------- Signal API (rooms & SDP/ICE only; NO FILE DATA) ----------
+async function sig(action, body={}){
+  const r = await fetch('/api/signal', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({action, peerId, ...body})
+  });
+  const j = await r.json();
+  if(!r.ok) throw new Error(j.error || 'Sunucu hatası');
+  return j;
+}
+
+// ---------- WebRTC ----------
+function makePC(){
+  const pc = new RTCPeerConnection({iceServers:[
+    {urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302','stun:stun.cloudflare.com:3478']}
+  ]});
+  return pc;
+}
+function reliableConfig(label){
+  return {ordered:true, maxRetransmits:null};
+}
+
+// Sender: creates one data channel per chunk lane for throughput
+async function startSend(code){
+  const room = code.replace(/[^A-Z0-9]/gi,'').toUpperCase();
+  const manifest = {
+    files: files.map(f=>({name:f.name, size:f.size, type:f.type||'application/octet-stream'})),
+    lanes: Math.min(4, Math.max(1, files.length)),
+    expires: Date.now() + 7*24*3600*1000
+  };
+  await sig('create', {room, manifest});
+  $('codeModal').classList.add('show');
+  $('roomCode').textContent = room;
+  $('codeHint').textContent = `${files.length} dosya · ${fmt(files.reduce((a,f)=>a+f.size,0))} · 7 gün geçerli`;
+  $('closeModalBtn').textContent = 'Beklemede Kalman';
+  $('modalStatus').textContent = 'Alıcının bağlanması bekleniyor…';
+  setStatus('Alıcı bekleniyor… kodü paylaş.');
+  $('resetBtn').style.display='';
+
+  const pcs = [];
+  const channels = [];
+  let connected = 0;
+  let stopped = false;
+  window.__gfCancel = () => { stopped=true; pcs.forEach(p=>p.close()); };
+
+  // Lane 0 also carries control messages
+  for(let lane=0; lane<manifest.lanes; lane++){
+    const pc = makePC(); pcs.push(pc);
+    const dc = pc.createDataChannel('gf-'+lane, reliableConfig());
+    channels.push(dc);
+    dc.binaryType = 'arraybuffer';
+
+    dc.onopen = async () => {
+      connected++;
+      if(lane===0){
+        $('modalStatus').textContent='Alıcı bağlandı · aktarım başlıyor…';
+        setStatus('Alıcı bağlandı · aktarım başlıyor…');
+        $('closeModalBtn').textContent='Aktarımı Durdur';
+        try { await sendAll(channels, manifest, files, () => stopped, pct=>{
+          setProg(pct); setStatus(`Gönderiliyor… %${Math.round(pct)}`);
+        }); }
+        catch(err){ setStatus('Hata: '+err.message,'err'); $('modalStatus').textContent='Hata: '+err.message; }
+      }
+    };
+    dc.onclose = () => { if(!stopped && connected===manifest.lanes) setStatus('Bağlantı kapandı.'); };
+
+    pc.onicecandidate = async e => {
+      if(e.candidate) await sig('ice',{room, lane, candidate:e.candidate}).catch(()=>{});
+    };
+    const offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
+    await sig('offer',{room, lane, sdp:pc.localDescription});
+  }
+
+  // Poll for receiver answer + ICE candidates
+  const poll = setInterval(async ()=>{
+    if(stopped){ clearInterval(poll); return; }
+    try{
+      const j = await sig('poll',{room, role:'sender'});
+      for(const m of j.messages||[]){
+        if(m.lane>=pcs.length) continue;
+        const pc=pcs[m.lane];
+        if(m.type==='answer' && pc.signalingState==='have-local-offer'){
+          await pc.setRemoteDescription(new RTCSessionDescription(m.sdp));
+        } else if(m.type==='ice'){
+          try{ await pc.addIceCandidate(new RTCIceCandidate(m.candidate)); }catch(e){}
+        }
+      }
+      if(j.state==='done'){
+        clearInterval(poll); stopped=true; pcs.forEach(p=>p.close());
+        setProg(100); setStatus('✓ Tüm dosyalar alıcıya ulaştı!','ok');
+        $('modalStatus').textContent='✓ Aktarım tamamlandı.';
+        setTimeout(()=>$('codeModal').classList.remove('show'),1800);
+      }
+    }catch(e){ clearInterval(poll); setStatus('Sinyal hatası: '+e.message,'err'); }
+  }, 600);
+}
+
+function encodeHeader(msgId, fileIdx, chunkIdx, totalChunks, payloadLen){
+  const b = new ArrayBuffer(8 + 8 + 4 + 4 + 4);
+  const u8 = new Uint8Array(b), dv = new DataView(b);
+  u8.set(PB, 0);
+  dv.setUint32(8, msgId, true);
+  dv.setUint32(12, fileIdx, true);
+  dv.setUint32(16, chunkIdx, true);
+  dv.setUint32(20, totalChunks, true);
+  dv.setUint32(24, payloadLen, true);
+  return b;
+}
+
+function waitOpen(dc){
+  return new Promise((res,rej)=>{
+    if(dc.readyState==='open') return res();
+    dc.addEventListener('open',res,{once:true});
+    dc.addEventListener('close',()=>rej(new Error('Veri kanalı kapandı')),{once:true});
+  });
+}
+
+async function sendAll(channels, manifest, files, isStopped, onProgress){
+  const totalBytes = files.reduce((a,f)=>a+f.size,0) || 1;
+  let sentBytes = 0;
+  const ctrl = channels[0];
+  // Tell receiver manifest over control channel
+  await waitOpen(ctrl);
+  const mf = new TextEncoder().encode(JSON.stringify({t:'manifest', ...manifest}));
+  const mh = encodeHeader(1, 0, 0, 0, mf.length);
+  ctrl.send(new Blob([mh, mf]));
+
+  // Wait for receiver ready
+  await new Promise((res,rej)=>{
+    const to = setTimeout(()=>rej(new Error('Alıcı hazır olmadı')), 30000);
+    ctrl.addEventListener('message', function h(e){
+      if(typeof e.data==='string'){
+        try{ const j=JSON.parse(e.data); if(j.t==='ready'){ clearTimeout(to); ctrl.removeEventListener('message',h); res(); } }catch(_){}
+      }
+    });
+  });
+
+  let lane = 0;
+  for(let fi=0; fi<files.length; fi++){
+    const f = files[fi];
+    const totalChunks = Math.max(1, Math.ceil(f.size/CHUNK));
+    let idx = 0;
+    while(idx < totalChunks){
+      if(isStopped()) throw new Error('Aktarım durduruldu');
+      const dc = channels[lane % channels.length];
+      if(dc.readyState!=='open') await waitOpen(dc);
+      const start = idx*CHUNK;
+      const blob = f.slice(start, Math.min(start+CHUNK, f.size));
+      const buf = await blob.arrayBuffer();
+      const hdr = encodeHeader(2, fi, idx, totalChunks, buf.byteLength);
+      // backpressure
+      if(dc.bufferedAmount > 2*1024*1024){
+        while(dc.bufferedAmount > 512*1024) await new Promise(r=>setTimeout(r,10));
+      }
+      dc.send(new Blob([hdr, buf]));
+      sentBytes += buf.byteLength;
+      onProgress(sentBytes/totalBytes*100);
+      idx++; lane++;
+    }
+  }
+  // Wait for receiver ACK
+  await new Promise((res,rej)=>{
+    const to = setTimeout(()=>rej(new Error('Alıcı onayı alınamadı')), 60000);
+    ctrl.addEventListener('message', function h(e){
+      if(e.data==='ACK'){ clearTimeout(to); ctrl.removeEventListener('message',h); res(); }
+      else if(e.data==='FAIL'){ clearTimeout(to); ctrl.removeEventListener('message',h); rej(new Error('Alıcı dosyaları kaydedemedi')); }
+    });
+  });
+  await sig('done',{room:window.__gfRoomCode}).catch(()=>{});
+}
+
+// ---------- Inbox (receiver) ----------
+async function loadInbox(){
+  const list = $('inboxList');
+  list.innerHTML = '<div class="empty">Gelen kutusu yükleniyor…</div>';
+  try{
+    const j = await sig('inbox');
+    const rooms = j.rooms || [];
+    $('inboxCount').textContent = rooms.length;
+    $('inboxCount').style.display = rooms.length ? '' : 'none';
+    if(!rooms.length){
+      list.innerHTML = `<div class="empty"><div class="ring">📥</div><b>Henüz gelen aktarım yok</b><p>Size gönderilen kodu buraya girin veya gönderen yeni bir kod ürettiğinde otomatik görünür.</p>
+        <div style="display:flex;gap:8px;justify-content:center;margin-top:18px;flex-wrap:wrap"><input id="manualCode" placeholder="Gönderim kodu" style="padding:10px 14px;border-radius:10px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);text-transform:uppercase;letter-spacing:.15em;width:170px" /><button class="btn sm" id="joinManual">Bağlan</button></div></div>`;
+      $('joinManual').onclick = () => receive($('manualCode').value.trim().toUpperCase());
+      return;
+    }
+    list.innerHTML='';
+    rooms.forEach(r=>{
+      const d=document.createElement('div'); d.className='room';
+      const names=(r.manifest?.files||[]).map(f=>f.name).join(', ');
+      const size=(r.manifest?.files||[]).reduce((a,f)=>a+(f.size||0),0);
+      d.innerHTML=`<div class="info"><strong>Kod: ${r.room}</strong><small>${(r.manifest?.files||[]).length||'?'} dosya · ${fmt(size)} · <span class="ago"></span></small><small style="display:block;margin-top:3px;max-width:560px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></small></div><button class="btn sm">⬇ İndir</button>`;
+      d.querySelectorAll('small')[1].textContent=names;
+      d.querySelector('.ago').textContent=timeAgo(r.created);
+      d.querySelector('button').onclick=()=>receive(r.room);
+      list.appendChild(d);
+    });
+  }catch(e){ list.innerHTML=`<div class="empty">Bağlantı hatası: ${e.message}</div>`; }
+}
+function timeAgo(ts){
+  const s=Math.max(0,Math.floor((Date.now()-ts)/1000));
+  if(s<60) return 'az önce';
+  if(s<3600) return Math.floor(s/60)+' dk önce';
+  if(s<86400) return Math.floor(s/3600)+' sa önce';
+  return Math.floor(s/86400)+' gün önce';
+}
+
+async function receive(code){
+  const room = code.replace(/[^A-Z0-9]/gi,'').toUpperCase();
+  if(room.length<4){ alert('Geçerli bir gönderim kodu girin.'); return; }
+  tab('inbox');
+  const list=$('inboxList');
+  list.innerHTML=`<div class="room"><div class="info"><strong>Kod: ${room}</strong><small>Gönderene bağlanılıyor…</small></div><div class="progress show" style="flex:1;min-width:140px;margin:0"><i id="rxBar"></i></div></div>`;
+  const setRx = p => { const b=$('rxBar'); if(b) b.style.width=Math.min(100,p)+'%'; };
+
+  const pcs=[]; const channels=[];
+  const expected = 4; // sender creates up to 4 lanes
+  let manifest=null, ctrl=null, done=false;
+  const buffers = []; // per file: array of {idx, data}
+
+  function onCtrlMessage(e){
+    if(typeof e.data!=='string') return;
+    try{
+      const j=JSON.parse(e.data);
+      if(j.t==='manifest'){
+        manifest=j;
+        buffers.length = j.files.length;
+        for(let i=0;i<j.files.length;i++) buffers[i]=[];
+        setRx(2);
+        list.querySelector('small').textContent=`${j.files.length} dosya · ${fmt(j.files.reduce((a,f)=>a+f.size,0))} · alınıyor…`;
+        ctrl.send('ready');
+      }
+    }catch(_){}
+  }
+  function onDataMessage(e){
+    if(!(e.data instanceof ArrayBuffer)) return;
+    const dv=new DataView(e.data);
+    for(let i=0;i<5;i++) if(e.data[i]!==PB[i]) return;
+    const msgId=dv.getUint32(8,true);
+    if(msgId!==2) return;
+    const fi=dv.getUint32(12,true), ci=dv.getUint32(16,true), total=dv.getUint32(20,true), len=dv.getUint32(24,true);
+    if(!manifest || fi>=manifest.files.length) return;
+    buffers[fi].push({idx:ci, data:new Uint8Array(e.data, 28, len)});
+    let count=0; for(const b of buffers) count+=b.length;
+    const totalChunks = manifest.files.reduce((a,f)=>a+Math.max(1,Math.ceil(f.size/CHUNK)),0);
+    setRx(2 + count/totalChunks*95);
+  }
+
+  // Answer all lanes via polling for offers
+  const poll = setInterval(async ()=>{
+    if(done){ clearInterval(poll); return; }
+    try{
+      const j = await sig('poll',{room, role:'receiver'});
+      for(const m of j.messages||[]){
+        if(m.type==='offer'){
+          const pc=makePC(); pcs.push(pc);
+          const lane=m.lane;
+          pc.ondatachannel = e => {
+            const dc=e.channel; dc.binaryType='arraybuffer';
+            if(lane===0){ ctrl=dc; dc.onmessage=onCtrlMessage; }
+            dc.addEventListener('message',onDataMessage);
+            channels.push(dc);
+          };
+          pc.onicecandidate = async ev => {
+            if(ev.candidate) await sig('ice',{room, lane, candidate:ev.candidate}).catch(()=>{});
+          };
+          await pc.setRemoteDescription(new RTCSessionDescription(m.sdp));
+          const ans = await pc.createAnswer();
+          await pc.setLocalDescription(ans);
+          await sig('answer',{room, lane, sdp:pc.localDescription});
+        } else if(m.type==='ice'){
+          const pc=pcs[m.lane];
+          if(pc && pc.remoteDescription) try{ await pc.addIceCandidate(new RTCIceCandidate(m.candidate)); }catch(_){}
+        }
+      }
+      // all files arrived?
+      if(manifest && buffers.length && buffers.every((arr,fi)=>arr.length>=Math.max(1,Math.ceil(manifest.files[fi].size/CHUNK)))){
+        done=true; clearInterval(poll);
+        await saveFiles(manifest, buffers, list, setRx);
+        pcs.forEach(p=>p.close());
+      }
+    }catch(e){ clearInterval(poll); list.innerHTML=`<div class="empty">Bağlantı hatası: ${e.message}</div>`; }
+  }, 400);
+}
+
+async function saveFiles(manifest, buffers, list, setRx){
+  try{
+    for(let fi=0; fi<manifest.files.length; fi++){
+      const meta=manifest.files[fi];
+      const parts=buffers[fi].sort((a,b)=>a.idx-b.idx).map(x=>x.data);
+      const blob=new Blob(parts,{type:meta.type});
+      // Clean filename
+      const safe = (meta.name||'dosya').replace(/[\\/:*?"<>|]/g,'_');
+      const a=document.createElement('a');
+      a.href=URL.createObjectURL(blob); a.download=safe;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(()=>URL.revokeObjectURL(a.href), 60000);
+    }
+    if(ctrl) ctrl.send('ACK');
+    await sig('done',{room:window.__gfRoomCode}).catch(()=>{});
+    setRx(100);
+    list.innerHTML=`<div class="room" style="border-color:var(--ok)"><div class="info"><strong>✓ Dosyalar indirildi</strong><small>${manifest.files.length} dosya cihazına kaydedildi · sunucuda hiçbir şey tutulmadı</small></div></div>`;
+  }catch(e){
+    if(ctrl) ctrl.send('FAIL');
+    list.innerHTML=`<div class="empty">Kaydetme hatası: ${e.message}</div>`;
+  }
+}
+
+$('sendBtn').onclick = () => {
+  const code = rnd();
+  window.__gfRoomCode = code;
+  startSend(code).catch(e=>setStatus('Bağlantı hatası: '+e.message,'err'));
+};
+$('copyBtn').onclick = async () => {
+  const code=$('roomCode').textContent;
+  try{ await navigator.clipboard.writeText(code); $('modalStatus').textContent='✓ Kopyalandı'; }
+  catch(e){ $('modalStatus').textContent='Kodu seçip kopyalayın: '+code; }
+};
+$('closeModalBtn').onclick = () => { $('codeModal').classList.remove('show'); if(window.__gfCancel) window.__gfCancel(); };
+
+// Notify inbox via server-sent events / polling when a new room appears
+setInterval(()=>{
+  if($('viewInbox').style.display==='none') return;
+}, 15000);
+</script>
+</body>
+</html>

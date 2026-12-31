@@ -1,0 +1,8 @@
+bin/
+obj/
+publish/
+dist/
+node_modules/
+*.user
+.vs/
+out/

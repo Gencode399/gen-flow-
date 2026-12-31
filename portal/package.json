@@ -1,0 +1,7 @@
+{
+  "name": "gen-flow-portal",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Gen Flow — peer-to-peer file transfer portal. Files never touch the server."
+}
