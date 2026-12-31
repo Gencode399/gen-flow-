@@ -564,10 +564,13 @@ $('copyBtn').onclick = async () => {
 };
 $('closeModalBtn').onclick = () => { $('codeModal').classList.remove('show'); if(window.__gfCancel) window.__gfCancel(); };
 
-// Notify inbox via server-sent events / polling when a new room appears
-setInterval(()=>{
-  if($('viewInbox').style.display==='none') return;
-}, 15000);
+// Desktop app (and shared links) can land straight on the inbox:
+//   https://your-portal.example/?mode=inbox
+if(new URLSearchParams(location.search).get('mode')==='inbox' || location.hash==='#inbox'){
+  tab('inbox');
+}
+// While the inbox is on screen, watch for senders starting a new transfer.
+setInterval(()=>{ if($('viewInbox').style.display!=='none') loadInbox(); }, 10000);
 </script>
 </body>
 </html>

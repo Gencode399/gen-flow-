@@ -3,6 +3,9 @@ using GenFlow.Models;
 using GenFlow.Services;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.Web.WebView2.Core;
+using Windows.Storage.Pickers;
+using WinRT.Interop;
 
 namespace GenFlow;
 
@@ -11,7 +14,9 @@ public sealed partial class MainWindow : Window
     private int _step = 1;
     private bool _syncingNav;
     private readonly PortalSettings _settings = new();
+    private readonly AppSettings _appSettings = AppSettings.Load();
     private string? _lastZip;
+    private bool _downloadHookAttached;
 
     public MainWindow()
     {
@@ -22,6 +27,9 @@ public sealed partial class MainWindow : Window
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(AppTitleBar);
         try { AppWindow.SetIcon("Assets/GenFlow.ico"); } catch { /* icon is decorative */ }
+
+        PortalUrlBox.Text = _appSettings.PortalUrl;
+        InboxFolderBox.Text = _appSettings.InboxFolder;
 
         ShowStep(1);
     }
@@ -34,7 +42,10 @@ public sealed partial class MainWindow : Window
         Step3.Visibility = _step == 3 ? Visibility.Visible : Visibility.Collapsed;
         Step4.Visibility = _step == 4 ? Visibility.Visible : Visibility.Collapsed;
         Step5.Visibility = _step == 5 ? Visibility.Visible : Visibility.Collapsed;
+        ReceivePanel.Visibility = Visibility.Collapsed;
+        WizardScroll.Visibility = Visibility.Visible;
         BackBtn.IsEnabled = _step > 1;
+        BackBtn.Visibility = Visibility.Visible;
         NextBtn.Visibility = _step == 5 ? Visibility.Collapsed : Visibility.Visible;
         ErrorBar.IsOpen = false;
         if (_step == 5) UpdateSummary();
@@ -47,6 +58,11 @@ public sealed partial class MainWindow : Window
     private void Nav_SelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
     {
         if (_syncingNav) return;
+        if (args.SelectedItemContainer?.Tag is string dest && dest == "receive")
+        {
+            ShowReceive();
+            return;
+        }
         if (args.SelectedItemContainer?.Tag is not string tag || !int.TryParse(tag, out var target)) return;
         if (target == _step) return;
         // Leaving the identity step with invalid values would produce a broken
@@ -125,5 +141,126 @@ public sealed partial class MainWindow : Window
     {
         if (_lastZip == null) return;
         Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{_lastZip}\"") { UseShellExecute = true });
+    }
+
+    // ---- Direct receive over the internet -------------------------------
+    // The deployed portal's inbox runs inside WebView2 (full WebRTC support).
+    // When the peer-to-peer transfer finishes, the portal triggers a browser
+    // download; we redirect it into the user's inbox folder and fingerprint
+    // the file with the C++ native layer. Bytes never touch any server.
+
+    private void ShowReceive()
+    {
+        Step1.Visibility = Step2.Visibility = Step3.Visibility =
+            Step4.Visibility = Step5.Visibility = Visibility.Collapsed;
+        WizardScroll.Visibility = Visibility.Collapsed;
+        ReceivePanel.Visibility = Visibility.Visible;
+        BackBtn.Visibility = Visibility.Visible;
+        BackBtn.IsEnabled = true;
+        NextBtn.Visibility = Visibility.Collapsed;
+    }
+
+    private async void PickFolderBtn_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var picker = new FolderPicker();
+            picker.FileTypeFilter.Add("*");
+            InitializeWithWindow.Initialize(picker, WindowNative.GetWindowHandle(this));
+            var folder = await picker.PickSingleFolderAsync();
+            if (folder != null) InboxFolderBox.Text = folder.Path;
+        }
+        catch (Exception ex)
+        {
+            ReceiveBar.Severity = InfoBarSeverity.Error;
+            ReceiveBar.Message = "Klasör seçilemedi: " + ex.Message;
+            ReceiveBar.IsOpen = true;
+        }
+    }
+
+    private async void StartReceiveBtn_Click(object sender, RoutedEventArgs e)
+    {
+        var url = PortalUrlBox.Text.Trim();
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) ||
+            (uri.Scheme != Uri.UriSchemeHttps && uri.Scheme != Uri.UriSchemeHttp))
+        {
+            ReceiveBar.Severity = InfoBarSeverity.Error;
+            ReceiveBar.Message = "Geçerli bir portal adresi girin (https://...). Önce sihirbazla paketi üretip Vercel/Netlify'a yükleyin.";
+            ReceiveBar.IsOpen = true;
+            return;
+        }
+
+        _appSettings.PortalUrl = url;
+        _appSettings.InboxFolder = string.IsNullOrWhiteSpace(InboxFolderBox.Text)
+            ? _appSettings.InboxFolder : InboxFolderBox.Text.Trim();
+        _appSettings.Save();
+        Directory.CreateDirectory(_appSettings.InboxFolder);
+
+        StartReceiveBtn.IsEnabled = false;
+        ReceiveLog.Text = "Portal açılıyor...";
+        try
+        {
+            await ReceiverWeb.EnsureCoreWebView2Async();
+            if (!_downloadHookAttached)
+            {
+                ReceiverWeb.CoreWebView2.DownloadStarting += Core_DownloadStarting;
+                _downloadHookAttached = true;
+            }
+            var separator = url.Contains('?') ? "&" : "?";
+            ReceiverWeb.Source = new Uri(url.TrimEnd('/') + separator + "mode=inbox");
+            ReceiveBar.Severity = InfoBarSeverity.Success;
+            ReceiveBar.Message = $"Alım açık: {uri.Host} -> {_appSettings.InboxFolder}";
+            ReceiveBar.IsOpen = true;
+            ReceiveLog.Text = "Gelen Kutusu açık. Gönderen kod ürettiğinde dosyalar otomatik buraya iner.";
+        }
+        catch (Exception ex)
+        {
+            ReceiveBar.Severity = InfoBarSeverity.Error;
+            ReceiveBar.Message = "WebView2 başlatılamadı: " + ex.Message;
+            ReceiveBar.IsOpen = true;
+        }
+        finally
+        {
+            StartReceiveBtn.IsEnabled = true;
+        }
+    }
+
+    private void Core_DownloadStarting(CoreWebView2 sender, CoreWebView2DownloadStartingEventArgs args)
+    {
+        var op = args.DownloadOperation;
+        var folder = _appSettings.InboxFolder;
+        Directory.CreateDirectory(folder);
+
+        var name = Path.GetFileName(op.ResultFilePath);
+        if (string.IsNullOrWhiteSpace(name))
+            name = "genflow-dosya";
+        foreach (var c in Path.GetInvalidFileNameChars())
+            name = name.Replace(c, '_');
+
+        var target = Path.Combine(folder, name);
+        var i = 1;
+        while (File.Exists(target))
+            target = Path.Combine(folder, $"{Path.GetFileNameWithoutExtension(name)} ({i++}){Path.GetExtension(name)}");
+
+        args.ResultFilePath = target;
+        args.Handled = true; // no browser save dialog; straight into the inbox folder
+
+        op.StateChanged += (_, _) =>
+        {
+            if (op.State != CoreWebView2DownloadState.Completed) return;
+            DispatcherQueue.TryEnqueue(() =>
+            {
+                var (crc, engine) = NativeInterop.Crc32File(target);
+                ReceiveLog.Text = $"İndirildi: {Path.GetFileName(target)}" +
+                    $" ({op.TotalBytesToReceive} bayt, CRC-32 {crc:x8}, {engine})";
+            });
+        };
+    }
+
+    private void OpenInboxFolderBtn_Click(object sender, RoutedEventArgs e)
+    {
+        var folder = string.IsNullOrWhiteSpace(InboxFolderBox.Text) ? _appSettings.InboxFolder : InboxFolderBox.Text.Trim();
+        Directory.CreateDirectory(folder);
+        Process.Start(new ProcessStartInfo("explorer.exe", $""{folder}"") { UseShellExecute = true });
     }
 }
