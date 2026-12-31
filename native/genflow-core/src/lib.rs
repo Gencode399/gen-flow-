@@ -105,7 +105,7 @@ mod tests {
         assert_eq!(chunk_count(1), 1);
         assert_eq!(chunk_count(CHUNK_BYTES), 1);
         assert_eq!(chunk_count(CHUNK_BYTES + 1), 2);
-        assert_eq!(chunk_count(250 * 1024 * 1024), 5462);
+        assert_eq!(chunk_count(250 * 1024 * 1024), 5334);
     }
 
     #[test]
