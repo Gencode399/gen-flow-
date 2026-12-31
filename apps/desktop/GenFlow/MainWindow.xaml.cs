@@ -486,7 +486,15 @@ public sealed partial class MainWindow : Window
         try
         {
             await ReceiverWeb.EnsureCoreWebView2Async();
-            await ReceiverWeb.ExecuteScriptAsync($"window.__gfReceive && window.__gfReceive('{safe}')");
+            var joined = false;
+            for (var attempt = 0; attempt < 20 && !joined; attempt++)
+            {
+                var result = await ReceiverWeb.ExecuteScriptAsync(
+                    $"window.__gfReceive ? (window.__gfReceive('{safe}'), true) : false");
+                joined = result == "true";
+                if (!joined) await Task.Delay(500);
+            }
+            if (!joined) ReceiveLog.Text = "Portal sayfası henüz hazır değil; birkaç saniye sonra İndir'e tekrar basın.";
         }
         catch (Exception ex)
         {

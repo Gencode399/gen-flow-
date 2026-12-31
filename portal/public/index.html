@@ -370,14 +370,17 @@ async function sendAll(channels, manifest, files, isStopped, onProgress){
   // Tell receiver manifest over control channel
   await waitOpen(ctrl);
   const mf = new TextEncoder().encode(JSON.stringify({t:'manifest', ...manifest}));
-  const mh = encodeHeader(1, 0, 0, 0, mf.length);
-  ctrl.send(new Blob([mh, mf]));
+  const packet = new Uint8Array(28 + mf.length);
+  packet.set(new Uint8Array(encodeHeader(1, 0, 0, 0, mf.length)), 0);
+  packet.set(mf, 28);
+  ctrl.send(packet.buffer);
 
   // Wait for receiver ready
   await new Promise((res,rej)=>{
     const to = setTimeout(()=>rej(new Error('Alıcı hazır olmadı')), 30000);
     ctrl.addEventListener('message', function h(e){
       if(typeof e.data==='string'){
+        if(e.data==='ready'){ clearTimeout(to); ctrl.removeEventListener('message',h); res(); return; }
         try{ const j=JSON.parse(e.data); if(j.t==='ready'){ clearTimeout(to); ctrl.removeEventListener('message',h); res(); } }catch(_){}
       }
     });
@@ -395,12 +398,14 @@ async function sendAll(channels, manifest, files, isStopped, onProgress){
       const start = idx*CHUNK;
       const blob = f.slice(start, Math.min(start+CHUNK, f.size));
       const buf = await blob.arrayBuffer();
-      const hdr = encodeHeader(2, fi, idx, totalChunks, buf.byteLength);
+      const packet = new Uint8Array(28 + buf.byteLength);
+      packet.set(new Uint8Array(encodeHeader(2, fi, idx, totalChunks, buf.byteLength)), 0);
+      packet.set(new Uint8Array(buf), 28);
       // backpressure
       if(dc.bufferedAmount > 2*1024*1024){
         while(dc.bufferedAmount > 512*1024) await new Promise(r=>setTimeout(r,10));
       }
-      dc.send(new Blob([hdr, buf]));
+      dc.send(packet.buffer);
       sentBytes += buf.byteLength;
       onProgress(sentBytes/totalBytes*100);
       idx++; lane++;
@@ -419,6 +424,7 @@ async function sendAll(channels, manifest, files, isStopped, onProgress){
 
 // ---------- Inbox (receiver) ----------
 async function loadInbox(){
+  if(window.__gfActiveReceive) return;
   const list = $('inboxList');
   list.innerHTML = '<div class="empty">Gelen kutusu yükleniyor…</div>';
   try{
@@ -455,36 +461,42 @@ function timeAgo(ts){
 
 async function receive(code){
   const room = code.replace(/[^A-Z0-9]/gi,'').toUpperCase();
+  window.__gfActiveReceive = true;
   if(room.length<4){ alert('Geçerli bir gönderim kodu girin.'); return; }
   tab('inbox');
   const list=$('inboxList');
   list.innerHTML=`<div class="room"><div class="info"><strong>Kod: ${room}</strong><small>Gönderene bağlanılıyor…</small></div><div class="progress show" style="flex:1;min-width:140px;margin:0"><i id="rxBar"></i></div></div>`;
   const setRx = p => { const b=$('rxBar'); if(b) b.style.width=Math.min(100,p)+'%'; };
 
-  const pcs=[]; const channels=[];
-  const expected = 4; // sender creates up to 4 lanes
+  const pcs={}; const channels=[];
   let manifest=null, ctrl=null, done=false;
   const buffers = []; // per file: array of {idx, data}
 
-  function onCtrlMessage(e){
-    if(typeof e.data!=='string') return;
-    try{
-      const j=JSON.parse(e.data);
-      if(j.t==='manifest'){
-        manifest=j;
-        buffers.length = j.files.length;
-        for(let i=0;i<j.files.length;i++) buffers[i]=[];
-        setRx(2);
-        list.querySelector('small').textContent=`${j.files.length} dosya · ${fmt(j.files.reduce((a,f)=>a+f.size,0))} · alınıyor…`;
-        ctrl.send('ready');
-      }
-    }catch(_){}
+  let receiving = false;
+  window.__gfReceiving = () => receiving;
+  function handleManifest(j){
+    if(manifest) return;
+    manifest = j;
+    buffers.length = j.files.length;
+    for(let i=0;i<j.files.length;i++) buffers[i]=[];
+    setRx(2);
+    const small = list.querySelector('small');
+    if(small) small.textContent=`${j.files.length} dosya · ${fmt(j.files.reduce((a,f)=>a+f.size,0))} · alınıyor…`;
+    if(ctrl && ctrl.readyState==='open') ctrl.send(JSON.stringify({t:'ready'}));
   }
   function onDataMessage(e){
     if(!(e.data instanceof ArrayBuffer)) return;
     const dv=new DataView(e.data);
     for(let i=0;i<5;i++) if(e.data[i]!==PB[i]) return;
     const msgId=dv.getUint32(8,true);
+    if(msgId===1){ // manifest packet (binary JSON)
+      try{
+        const len0=dv.getUint32(24,true);
+        const json=new TextDecoder().decode(new Uint8Array(e.data,28,len0));
+        handleManifest(JSON.parse(json));
+      }catch(_){}
+      return;
+    }
     if(msgId!==2) return;
     const fi=dv.getUint32(12,true), ci=dv.getUint32(16,true), total=dv.getUint32(20,true), len=dv.getUint32(24,true);
     if(!manifest || fi>=manifest.files.length) return;
@@ -501,11 +513,12 @@ async function receive(code){
       const j = await sig('poll',{room, role:'receiver'});
       for(const m of j.messages||[]){
         if(m.type==='offer'){
-          const pc=makePC(); pcs.push(pc);
+          if(pcs[m.lane]) continue;
+          const pc=makePC(); pcs[m.lane]=pc;
           const lane=m.lane;
           pc.ondatachannel = e => {
             const dc=e.channel; dc.binaryType='arraybuffer';
-            if(lane===0){ ctrl=dc; dc.onmessage=onCtrlMessage; }
+            if(lane===0){ ctrl=dc; }
             dc.addEventListener('message',onDataMessage);
             channels.push(dc);
           };
@@ -523,11 +536,11 @@ async function receive(code){
       }
       // all files arrived?
       if(manifest && buffers.length && buffers.every((arr,fi)=>arr.length>=Math.max(1,Math.ceil(manifest.files[fi].size/CHUNK)))){
-        done=true; clearInterval(poll);
+        done=true; window.__gfActiveReceive = false; clearInterval(poll);
         await saveFiles(manifest, buffers, list, setRx);
-        pcs.forEach(p=>p.close());
+        Object.values(pcs).forEach(p=>p.close());
       }
-    }catch(e){ clearInterval(poll); list.innerHTML=`<div class="empty">Bağlantı hatası: ${e.message}</div>`; }
+    }catch(e){ clearInterval(poll); window.__gfActiveReceive = false; list.innerHTML=`<div class="empty">Bağlantı hatası: ${e.message}</div>`; }
   }, 400);
 }
 
@@ -572,7 +585,12 @@ if(new URLSearchParams(location.search).get('mode')==='inbox' || location.hash==
   tab('inbox');
 }
 // While the inbox is on screen, watch for senders starting a new transfer.
-setInterval(()=>{ if($('viewInbox').style.display!=='none') loadInbox(); }, 10000);
+setInterval(()=>{
+  if($('viewInbox').style.display==='none') return;
+  if(window.__gfActiveReceive) return;
+  if(document.activeElement && document.activeElement.id==='manualCode') return;
+  loadInbox();
+}, 10000);
 
 // Is a receiver (browser inbox or the Gen Flow desktop app) online right now?
 // The signal server only tracks presence timestamps; no file data is involved.
