@@ -18,7 +18,10 @@ public sealed class PortalSettings
     public string? Validate()
     {
         if (string.IsNullOrWhiteSpace(DisplayName)) return "Portal adı boş olamaz.";
-        if (!Regex.IsMatch(PortalSlug ?? "", "^[a-z0-9][a-z0-9-]{2,30}$"))
+        // Slug rule lives in the Rust core; managed regex is the fallback.
+        var slugOk = Services.NativeInterop.ValidateSlug(PortalSlug ?? "")
+                     ?? Regex.IsMatch(PortalSlug ?? "", "^[a-z0-9][a-z0-9-]{2,30}$");
+        if (!slugOk)
             return "Portal kısa adı 3-31 karakter, küçük harf, rakam ve tire içermelidir.";
         if (MaxFileSizeMb < 1 || MaxFileSizeMb > 10240)
             return "Dosya boyutu 1 MB ile 10 GB arasında olmalıdır.";

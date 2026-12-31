@@ -7,81 +7,99 @@
 <title>__GENFLOW_TITLE__</title>
 <link rel="icon" href="/icon.png" />
 <style>
+/* Gen Flow portal — unslop pass.
+   Direction: a transfer desk, not a landing page. The file list is the
+   primary surface; chrome is quiet so names, sizes and state win.
+   One accent (flow blue from the app icon). No gradients, glass, glow,
+   emoji icons, pills, or uniform cards: rows separate with hairlines,
+   enclosure only where a boundary means something (drop target, modal). */
 :root{
-  --bg:#0b0f1a; --bg2:#111827; --surface:rgba(255,255,255,.045);
-  --surface-2:rgba(255,255,255,.075); --border:rgba(255,255,255,.10);
-  --text:#eef2ff; --muted:#94a3b8; --accent:#38bdf8; --accent2:#a78bfa;
-  --ok:#34d399; --warn:#fbbf24; --err:#fb7185; --radius:18px;
-  --shadow:0 24px 60px rgba(0,0,0,.45);
+  --bg:#f7f7f5; --surface:#ffffff; --surface-2:#f0f0ec;
+  --border:#dcdcd4; --border-strong:#c4c4b8;
+  --text:#1b1e24; --muted:#62676f;
+  --accent:#0b6bcb; --accent-strong:#0956a5; --on-accent:#ffffff;
+  --ok:#14743c; --err:#b3261e; --radius:8px;
 }
-[data-theme="light"]{
-  --bg:#f4f7fc; --bg2:#e8eef8; --surface:rgba(255,255,255,.85);
-  --surface-2:rgba(15,23,42,.04); --border:rgba(15,23,42,.10);
-  --text:#0f172a; --muted:#64748b; --accent:#0284c7; --accent2:#7c3aed;
-  --shadow:0 20px 50px rgba(15,23,42,.10);
+[data-theme="dark"]{
+  --bg:#17191d; --surface:#1f2227; --surface-2:#262a30;
+  --border:#33373d; --border-strong:#454a51;
+  --text:#eceef1; --muted:#9aa1a9;
+  --accent:#4aa3e8; --accent-strong:#6db3ee; --on-accent:#0b1522;
+  --ok:#5cc98a; --err:#f08a82;
 }
 *{box-sizing:border-box}
-html,body{margin:0;min-height:100%;font-family:"Segoe UI Variable","Segoe UI",system-ui,-apple-system,sans-serif;color:var(--text);background:var(--bg)}
-body{background:radial-gradient(1100px 600px at 12% -10%,color-mix(in srgb,var(--accent) 18%,transparent),transparent 60%),radial-gradient(900px 600px at 92% 0%,color-mix(in srgb,var(--accent2) 16%,transparent),transparent 60%),var(--bg);display:flex;flex-direction:column}
-a{color:var(--accent);text-decoration:none}
-button,input,select{font:inherit}
-.wrap{width:min(1040px,calc(100% - 32px));margin:0 auto}
-header{display:flex;align-items:center;gap:14px;padding:20px 0 14px}
+html,body{margin:0;min-height:100%}
+body{font-family:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;color:var(--text);background:var(--bg);display:flex;flex-direction:column;font-size:15px;line-height:1.5}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{width:min(880px,calc(100% - 32px));margin:0 auto}
+header{display:flex;align-items:center;gap:12px;padding:22px 0 16px;border-bottom:1px solid var(--border)}
 .brand{display:flex;align-items:center;gap:12px;min-width:0}
-.brand img{width:42px;height:42px;border-radius:12px;box-shadow:0 8px 24px rgba(56,189,248,.22)}
-.brand h1{font-size:20px;margin:0;letter-spacing:-.02em;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.brand p{font-size:12px;color:var(--muted);margin:2px 0 0}
+.brand img{width:38px;height:38px;border-radius:8px}
+.brand h1{font-size:19px;margin:0;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand p{font-size:12.5px;color:var(--muted);margin:1px 0 0}
 .spacer{flex:1}
-.badge{display:inline-flex;align-items:center;gap:7px;padding:7px 12px;border-radius:999px;border:1px solid var(--border);background:var(--surface);font-size:12px;color:var(--muted);white-space:nowrap}
-.dot{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 10px var(--ok)}
-.icon-btn{width:38px;height:38px;display:grid;place-items:center;border-radius:12px;border:1px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer;transition:.15s}
-.icon-btn:hover{background:var(--surface-2);transform:translateY(-1px)}
-nav{display:flex;gap:6px;padding:6px;border-radius:15px;background:var(--surface);border:1px solid var(--border);width:fit-content;margin-bottom:22px}
-nav button{border:0;background:transparent;color:var(--muted);padding:10px 18px;border-radius:11px;cursor:pointer;font-weight:600;font-size:14px;display:flex;align-items:center;gap:8px;transition:.15s}
-nav button.active{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;box-shadow:0 6px 20px color-mix(in srgb,var(--accent) 30%,transparent)}
-nav button:hover:not(.active){color:var(--text);background:var(--surface-2)}
-.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:28px;box-shadow:var(--shadow);backdrop-filter:blur(20px)}
-.hero{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:22px}
-.hero h2{margin:0;font-size:28px;letter-spacing:-.03em}
-.hero span{color:var(--muted);font-size:14px;display:block;margin-top:6px}
-.drop{border:2px dashed var(--border);border-radius:16px;padding:52px 20px;text-align:center;cursor:pointer;transition:.2s;background:var(--surface-2)}
-.drop:hover,.drop.over{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 9%,transparent);transform:scale(1.005)}
-.drop .ring{width:66px;height:66px;margin:0 auto 16px;border-radius:20px;display:grid;place-items:center;background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 22%,transparent),color-mix(in srgb,var(--accent2) 22%,transparent));border:1px solid var(--border)}
-.drop h3{margin:0 0 6px;font-size:18px}
+.meta{font-size:12.5px;color:var(--muted);white-space:nowrap}
+.meta::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--ok);margin-right:7px;vertical-align:1px}
+.icon-btn{width:36px;height:36px;display:grid;place-items:center;border-radius:8px;border:1px solid var(--border);background:var(--surface);cursor:pointer}
+.icon-btn:hover{background:var(--surface-2)}
+.icon-btn svg{width:18px;height:18px}
+nav{display:flex;gap:2px;margin:18px 0 4px;border-bottom:1px solid var(--border)}
+nav button{border:0;background:transparent;color:var(--muted);padding:9px 14px;margin-bottom:-1px;border-bottom:2px solid transparent;cursor:pointer;font-weight:600;font-size:14px;display:flex;align-items:center;gap:8px}
+nav button.active{color:var(--text);border-bottom-color:var(--accent)}
+nav button:hover:not(.active){color:var(--text)}
+nav .count{font-size:11.5px;font-weight:700;color:var(--accent-strong)}
+section{padding:22px 0 6px}
+.head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+.head h2{margin:0;font-size:22px;font-weight:650;letter-spacing:-.01em}
+.head span{color:var(--muted);font-size:13.5px;display:block;margin-top:4px;max-width:56ch}
+.limit{font-size:12.5px;color:var(--muted);white-space:nowrap}
+.drop{border:1.5px dashed var(--border-strong);border-radius:var(--radius);padding:40px 20px;text-align:center;cursor:pointer;background:var(--surface)}
+.drop:hover{border-color:var(--accent)}
+.drop.over{border-color:var(--accent);background:var(--surface-2)}
+.drop svg{width:26px;height:26px;color:var(--muted);margin-bottom:8px}
+.drop h3{margin:0 0 4px;font-size:15.5px;font-weight:600}
 .drop p{margin:0;color:var(--muted);font-size:13px}
-.filelist{display:flex;flex-direction:column;gap:8px;margin-top:16px}
-.file{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;background:var(--surface-2);border:1px solid var(--border);font-size:13px}
-.file .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
-.file .sz{color:var(--muted);white-space:nowrap}
-.file .rm{border:0;background:transparent;color:var(--err);cursor:pointer;font-size:18px;line-height:1;padding:0 4px}
-.actions{display:flex;align-items:center;gap:12px;margin-top:20px;flex-wrap:wrap}
-.btn{border:0;border-radius:12px;padding:12px 20px;font-weight:700;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;gap:9px;transition:.15s;color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:0 8px 24px color-mix(in srgb,var(--accent) 26%,transparent)}
-.btn:hover{transform:translateY(-1px);filter:brightness(1.07)}
-.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
-.btn.ghost{background:var(--surface-2);color:var(--text);border:1px solid var(--border);box-shadow:none}
-.btn.sm{padding:8px 14px;font-size:12px}
-.progress{height:8px;border-radius:99px;background:var(--surface-2);overflow:hidden;margin-top:16px;display:none}
+.filelist{margin-top:8px}
+.filelist:empty{display:none}
+.file{display:flex;align-items:center;gap:12px;padding:11px 2px;border-bottom:1px solid var(--border);font-size:13.5px}
+.file svg{width:17px;height:17px;color:var(--muted);flex:none}
+.file .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:550}
+.file .sz{color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.file .rm{border:0;background:transparent;color:var(--muted);cursor:pointer;font-size:17px;line-height:1;padding:2px 6px;border-radius:6px}
+.file .rm:hover{color:var(--err);background:var(--surface-2)}
+.actions{display:flex;align-items:center;gap:10px;margin-top:20px;flex-wrap:wrap}
+.btn{border:1px solid var(--accent);border-radius:8px;padding:10px 18px;font-weight:600;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;color:var(--on-accent);background:var(--accent)}
+.btn:hover{background:var(--accent-strong)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.ghost{background:var(--surface);color:var(--text);border-color:var(--border-strong)}
+.btn.ghost:hover{background:var(--surface-2)}
+.btn.sm{padding:7px 13px;font-size:12.5px}
+.progress{height:6px;border-radius:3px;background:var(--surface-2);overflow:hidden;margin-top:16px;display:none}
 .progress.show{display:block}
-.progress i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--accent2),var(--ok));transition:width .15s}
-.status{margin-top:12px;font-size:13px;color:var(--muted);min-height:20px}
+.progress i{display:block;height:100%;width:0;background:var(--accent);transition:width .15s}
+.status{margin-top:10px;font-size:13px;color:var(--muted);min-height:20px}
 .status.err{color:var(--err)}
 .status.ok{color:var(--ok)}
-.pill{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;padding:4px 9px;border-radius:999px;background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok)}
-.inbox{display:flex;flex-direction:column;gap:12px}
-.room{border:1px solid var(--border);border-radius:14px;padding:16px 18px;background:var(--surface-2);display:flex;align-items:center;gap:14px;flex-wrap:wrap}
-.room .info{flex:1;min-width:180px}
-.room .info strong{font-size:14px;display:block}
-.room .info small{color:var(--muted);font-size:12px}
-.empty{text-align:center;padding:52px 20px;color:var(--muted)}
-.empty .ring{width:62px;height:62px;margin:0 auto 14px;border-radius:20px;display:grid;place-items:center;background:var(--surface-2);border:1px solid var(--border)}
-.notice{font-size:12px;color:var(--muted);line-height:1.6;margin-top:22px;padding-top:16px;border-top:1px solid var(--border);display:flex;gap:10px;align-items:flex-start}
-.modal{position:fixed;inset:0;background:rgba(3,7,18,.72);backdrop-filter:blur(8px);display:none;place-items:center;z-index:30;padding:20px}
+.inbox{display:flex;flex-direction:column}
+.room{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:14px 2px;border-bottom:1px solid var(--border)}
+.room .info{flex:1;min-width:200px}
+.room .info strong{font-size:14px;display:block;font-weight:600}
+.room .info small{color:var(--muted);font-size:12.5px}
+.room.done strong{color:var(--ok)}
+.empty{padding:36px 0 8px;color:var(--muted)}
+.empty b{color:var(--text);font-weight:600}
+.join{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+.join input{padding:9px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--surface);text-transform:uppercase;letter-spacing:.12em;width:180px}
+.notice{font-size:12.5px;color:var(--muted);line-height:1.65;margin:26px 0 0;padding-top:16px;border-top:1px solid var(--border)}
+.modal{position:fixed;inset:0;background:rgba(10,12,16,.6);display:none;place-items:center;z-index:30;padding:20px}
 .modal.show{display:grid}
-.modal .card{width:min(460px,100%);text-align:center}
-.modal h3{margin:0 0 8px}
-.big-code{font-size:32px;font-weight:800;letter-spacing:.22em;margin:20px 0 8px;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
-footer{padding:20px 0 28px;text-align:center;color:var(--muted);font-size:12px;margin-top:auto}
-@media(max-width:640px){.card{padding:20px}.hero h2{font-size:22px}.drop{padding:36px 14px}}
+.modal .box{background:var(--surface);border:1px solid var(--border);border-radius:12px;width:min(440px,100%);padding:26px}
+.modal h3{margin:0 0 6px;font-size:17px}
+.big-code{font-size:30px;font-weight:700;letter-spacing:.22em;margin:18px 0 6px;color:var(--text);font-variant-numeric:tabular-nums}
+footer{padding:18px 0 26px;color:var(--muted);font-size:12px;margin-top:auto}
+@media(max-width:640px){.head h2{font-size:19px}.drop{padding:30px 14px}.meta{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
@@ -95,61 +113,57 @@ footer{padding:20px 0 28px;text-align:center;color:var(--muted);font-size:12px;m
       </div>
     </div>
     <div class="spacer"></div>
-    <div class="badge"><span class="dot"></span> P2P · Sunucuda saklanmaz</div>
-    <button class="icon-btn" id="themeBtn" title="Tema değiştir" aria-label="Tema değiştir">◐</button>
+    <div class="meta">P2P · Sunucuda saklanmaz</div>
+    <button class="icon-btn" id="themeBtn" title="Tema değiştir" aria-label="Tema değiştir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
   </header>
 
   <nav>
-    <button id="tabSend" class="active">⬆ Dosya Gönder</button>
-    <button id="tabInbox">⬇ Gelen Kutusu <span class="pill" id="inboxCount" style="display:none">0</span></button>
+    <button id="tabSend" class="active">Dosya Gönder</button>
+    <button id="tabInbox">Gelen Kutusu <span class="count" id="inboxCount" style="display:none">0</span></button>
   </nav>
 
-  <section id="viewSend" class="card">
-    <div class="hero">
+  <section id="viewSend">
+    <div class="head">
       <div>
         <h2>Dosyalarını gönder</h2>
         <span>Seçtiğin dosyalar alıcının tarayıcısına doğrudan, şifreli ve sunucudan geçmeden aktarılır.</span>
       </div>
-      <span class="badge">Maks. __GENFLOW_MAXSIZE__ / dosya</span>
+      <span class="limit">Dosya başına en fazla __GENFLOW_MAXSIZE__</span>
     </div>
-    <div class="drop" id="drop">
-      <div class="ring">
-        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
-      </div>
+    <div class="drop" id="drop" role="button" tabindex="0" aria-label="Dosya seç">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
       <h3>Dosyaları buraya sürükle veya tıkla</h3>
       <p>Birden fazla dosya seçebilirsin · 7 gün içinde alınmalı</p>
       <input type="file" id="fileInput" multiple hidden />
     </div>
     <div class="filelist" id="fileList"></div>
     <div class="actions">
-      <button class="btn" id="sendBtn" disabled>⚡ Gönderim Kodunu Üret</button>
+      <button class="btn" id="sendBtn" disabled>Gönderim Kodunu Üret</button>
       <button class="btn ghost" id="resetBtn" style="display:none">Temizle</button>
     </div>
     <div class="progress" id="prog"><i id="progBar"></i></div>
     <div class="status" id="status"></div>
   </section>
 
-  <section id="viewInbox" class="card" style="display:none">
-    <div class="hero">
+  <section id="viewInbox" style="display:none">
+    <div class="head">
       <div>
         <h2>Gelen Kutusu</h2>
         <span>Sana gönderilen aktarımlar burada görünür. Dosyalar yalnızca indirildiğinde cihazına geçer.</span>
       </div>
-      <button class="btn ghost sm" id="refreshBtn">↻ Yenile</button>
+      <button class="btn ghost sm" id="refreshBtn">Yenile</button>
     </div>
     <div class="inbox" id="inboxList"></div>
   </section>
 
-  <div class="notice">
-    <span>🔒</span>
-    <span>Gen Flow dosyalarını hiçbir sunucuda tutmaz. Aktarım WebRTC ile iki tarayıcı arasında doğrudan ve uçtan uca şifreli gerçekleşir; gönderen ve alıcı aynı anda bağlı olmalıdır. Sinyal mesajları ve oda kayıtları en fazla 7 gün sonra otomatik silinir.</span>
+  <div class="notice">Gen Flow dosyalarını hiçbir sunucuda tutmaz. Aktarım WebRTC ile iki tarayıcı arasında doğrudan ve uçtan uca şifreli gerçekleşir; gönderen ve alıcı aynı anda bağlı olmalıdır. Sinyal mesajları ve oda kayıtları en fazla 7 gün sonra otomatik silinir.
   </div>
 
   <footer>Gen Flow · Kişiye özel dosya aktarım portalı</footer>
 </div>
 
 <div class="modal" id="codeModal">
-  <div class="card">
+  <div class="box">
     <h3>Gönderim Kodun Hazır</h3>
     <p style="color:var(--muted);font-size:13px;margin:0">Bu kodu alıcıya ilet. Alıcı aynı portalda <b>Gelen Kutusu</b>'ndan kodu girip dosyaları indirir.</p>
     <div class="big-code" id="roomCode">------</div>
@@ -205,7 +219,7 @@ function renderFiles(){
   const el=$('fileList'); el.innerHTML='';
   files.forEach((f,i)=>{
     const d=document.createElement('div'); d.className='file';
-    d.innerHTML=`<span>📄</span><span class="nm"></span><span class="sz">${fmt(f.size)}</span><button class="rm" title="Kaldır">×</button>`;
+    d.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg><span class="nm"></span><span class="sz">${fmt(f.size)}</span><button class="rm" title="Kaldır">×</button>`;
     d.querySelector('.nm').textContent=f.name;
     d.querySelector('.rm').onclick=()=>{ files.splice(i,1); renderFiles(); };
     el.appendChild(d);
@@ -222,6 +236,7 @@ function addFiles(list){
   if(err) setStatus(err,'err');
 }
 $('drop').onclick=()=>$('fileInput').click();
+$('drop').addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); $('fileInput').click(); } });
 $('fileInput').onchange=e=>{ addFiles(e.target.files); e.target.value=''; };
 ['dragenter','dragover'].forEach(ev=>$('drop').addEventListener(ev,e=>{e.preventDefault();$('drop').classList.add('over')}));
 ['dragleave','drop'].forEach(ev=>$('drop').addEventListener(ev,e=>{e.preventDefault();$('drop').classList.remove('over')}));
@@ -410,8 +425,8 @@ async function loadInbox(){
     $('inboxCount').textContent = rooms.length;
     $('inboxCount').style.display = rooms.length ? '' : 'none';
     if(!rooms.length){
-      list.innerHTML = `<div class="empty"><div class="ring">📥</div><b>Henüz gelen aktarım yok</b><p>Size gönderilen kodu buraya girin veya gönderen yeni bir kod ürettiğinde otomatik görünür.</p>
-        <div style="display:flex;gap:8px;justify-content:center;margin-top:18px;flex-wrap:wrap"><input id="manualCode" placeholder="Gönderim kodu" style="padding:10px 14px;border-radius:10px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);text-transform:uppercase;letter-spacing:.15em;width:170px" /><button class="btn sm" id="joinManual">Bağlan</button></div></div>`;
+      list.innerHTML = `<div class="empty"><b>Henüz gelen aktarım yok</b><p>Size gönderilen kodu buraya girin veya gönderen yeni bir kod ürettiğinde otomatik görünür.</p>
+        <div class="join"><input id="manualCode" placeholder="Gönderim kodu" aria-label="Gönderim kodu" /><button class="btn sm" id="joinManual">Bağlan</button></div></div>`;
       $('joinManual').onclick = () => receive($('manualCode').value.trim().toUpperCase());
       return;
     }
@@ -420,7 +435,7 @@ async function loadInbox(){
       const d=document.createElement('div'); d.className='room';
       const names=(r.manifest?.files||[]).map(f=>f.name).join(', ');
       const size=(r.manifest?.files||[]).reduce((a,f)=>a+(f.size||0),0);
-      d.innerHTML=`<div class="info"><strong>Kod: ${r.room}</strong><small>${(r.manifest?.files||[]).length||'?'} dosya · ${fmt(size)} · <span class="ago"></span></small><small style="display:block;margin-top:3px;max-width:560px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></small></div><button class="btn sm">⬇ İndir</button>`;
+      d.innerHTML=`<div class="info"><strong>Kod: ${r.room}</strong><small>${(r.manifest?.files||[]).length||'?'} dosya · ${fmt(size)} · <span class="ago"></span></small><small style="display:block;margin-top:3px;max-width:560px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></small></div><button class="btn sm">İndir</button>`;
       d.querySelectorAll('small')[1].textContent=names;
       d.querySelector('.ago').textContent=timeAgo(r.created);
       d.querySelector('button').onclick=()=>receive(r.room);
@@ -530,7 +545,7 @@ async function saveFiles(manifest, buffers, list, setRx){
     if(ctrl) ctrl.send('ACK');
     await sig('done',{room:window.__gfRoomCode}).catch(()=>{});
     setRx(100);
-    list.innerHTML=`<div class="room" style="border-color:var(--ok)"><div class="info"><strong>✓ Dosyalar indirildi</strong><small>${manifest.files.length} dosya cihazına kaydedildi · sunucuda hiçbir şey tutulmadı</small></div></div>`;
+    list.innerHTML=`<div class="room done"><div class="info"><strong>✓ Dosyalar indirildi</strong><small>${manifest.files.length} dosya cihazına kaydedildi · sunucuda hiçbir şey tutulmadı</small></div></div>`;
   }catch(e){
     if(ctrl) ctrl.send('FAIL');
     list.innerHTML=`<div class="empty">Kaydetme hatası: ${e.message}</div>`;

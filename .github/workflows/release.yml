@@ -1,0 +1,72 @@
+name: Release Gen Flow
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Sürüm etiketi (örn. v1.0.0)"
+        required: true
+        default: "v1.0.0"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Windows .exe + portal ZIP yayınla
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Rust core derle ve test et
+        shell: pwsh
+        run: |
+          cargo test --manifest-path native/genflow-core/Cargo.toml
+          cargo build --release --manifest-path native/genflow-core/Cargo.toml
+          New-Item -ItemType Directory -Force native/bin | Out-Null
+          Copy-Item native/genflow-core/target/release/genflow_core.dll native/bin/
+
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+      - name: C++ native derle
+        shell: pwsh
+        run: |
+          msbuild native/genflow-native/genflow_native.vcxproj /p:Configuration=Release /p:Platform=x64 "/p:SolutionDir=$PWD\native\"
+
+      - name: WinUI 3 uygulamasını yayınla
+        shell: pwsh
+        run: |
+          dotnet publish apps/desktop/GenFlow/GenFlow.csproj -c Release -r win-x64 -o publish/GenFlow
+          Compress-Archive -Path publish/GenFlow/* -DestinationPath GenFlow-Windows-x64.zip
+
+      - name: Örnek portal paketi üret
+        shell: pwsh
+        run: |
+          node tools/generate-package.mjs --name "Gen Flow" --slug genflow --out portal-package
+          Compress-Archive -Path portal-package/* -DestinationPath genflow-portal.zip
+
+      - name: GitHub Release oluştur
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.version || github.ref_name }}
+          name: Gen Flow ${{ inputs.version || github.ref_name }}
+          body: |
+            ## Gen Flow ${{ inputs.version || github.ref_name }}
+
+            - **GenFlow-Windows-x64.zip** — WinUI 3 kurulum sihirbazı (`GenFlow.exe`, Rust + C++ yerel katmanlarıyla)
+            - **genflow-portal.zip** — Vercel / Netlify'a sürüklenebilir örnek portal paketi
+
+            Dosyalar sunucuda tutulmaz; aktarım WebRTC ile tarayıcıdan tarayıcıya yapılır.
+          files: |
+            GenFlow-Windows-x64.zip
+            genflow-portal.zip

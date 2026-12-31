@@ -43,6 +43,10 @@ public static class PackageBuilder
                 .Replace("__GENFLOW_CONFIG__", configJson);
             await File.WriteAllTextAsync(indexPath, html);
 
+            // Integrity stamp of the generated portal, computed by the C++
+            // native layer when present (managed CRC-32 fallback otherwise).
+            var (crc, engine) = NativeInterop.Crc32File(indexPath);
+
             await File.WriteAllTextAsync(Path.Combine(staging, "genflow.json"),
                 JsonSerializer.Serialize(new
                 {
@@ -53,6 +57,8 @@ public static class PackageBuilder
                     customDomain = s.CustomDomain,
                     platform = s.Platform,
                     maxBytes = s.MaxBytes,
+                    fingerprint = $"crc32:{crc:x8}",
+                    fingerprintEngine = engine,
                     note = "Dosyalar sunucuda saklanmaz; aktarım WebRTC ile tarayıcıdan tarayıcıya yapılır."
                 }, new JsonSerializerOptions { WriteIndented = true }));
 

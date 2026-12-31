@@ -31,5 +31,9 @@
     <Content Include="Assets\**" CopyToOutputDirectory="PreserveNewest" />
     <!-- Portal template shipped inside the app so it works fully offline -->
     <Content Include="..\..\..\portal\**" LinkBase="PortalTemplate" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Native layers (Rust core + C++ fingerprinting), built by CI into native\bin.
+         Optional at runtime: NativeInterop falls back to managed code. -->
+    <Content Include="..\..\..\native\bin\genflow_core.dll" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\..\native\bin\genflow_core.dll')" />
+    <Content Include="..\..\..\native\bin\genflow_native.dll" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\..\native\bin\genflow_native.dll')" />
   </ItemGroup>
 </Project>

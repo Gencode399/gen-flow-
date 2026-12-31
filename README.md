@@ -21,7 +21,25 @@ Dosyalar **WebRTC ile tarayıcıdan tarayıcıya doğrudan** gider: yerel ağda 
 | `portal/api/signal.js` | Yalnızca sinyal mesajları; dosya baytı geçmez, 7 günde temizlenir |
 | `tools/generate-package.mjs` | Komut satırından aynı paketi üretir (sihirbazsız) |
 | `scripts/build-windows.ps1` | Windows'ta tek komutla `.exe` derler |
+| `native/genflow-core/` | **Rust** çekirdek: chunk/lane planı, slug ve limit kuralları (C ABI → C#) |
+| `native/genflow-native/` | **C++** katman: akışlı CRC-32/FNV dosya parmak izi (`genflow_native.dll`) |
+| `.agents/skills/ui-unslop/` | Vendored **ui-unslop** becerisi — tüm UI çalışmalarında uyulur |
 | `.github/workflows/build-windows.yml` | Windows runner'da `GenFlow.exe` üretir (artifact) |
+| `.github/workflows/release.yml` | Etiket/`workflow_dispatch` ile GitHub Release yayınlar |
+
+## Tasarım (ui-unslop)
+
+Arayüzler [.agents/skills/ui-unslop](.agents/skills/ui-unslop/SKILL.md) kurallarına göre tasarlanır:
+her görsel karar ürünün işinden (hızlı, doğrudan, saklamasız aktarım), içerikten,
+bir etkileşimden veya markadan gerekçelenmelidir. Degrade, cam efekti, parlama,
+emoji-ikon ve tek tip kart ızgarası gerekçesiz kullanılmaz. Masaüstünde bu,
+gerçek WinUI 3 kabuğu demektir: Mica + özel başlık çubuğu + `NavigationView`,
+sistem vurgu rengi ve yerel `InfoBar` geri bildirimi.
+
+## Release
+
+GitHub → Actions → *Release Gen Flow* → `v1.0.0` ile çalıştırın (veya `v*` etiketi itin).
+Release'e `GenFlow-Windows-x64.zip` ve `genflow-portal.zip` eklenir.
 
 ## Hızlı başlangıç
 

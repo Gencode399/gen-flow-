@@ -9,18 +9,20 @@ namespace GenFlow;
 public sealed partial class MainWindow : Window
 {
     private int _step = 1;
+    private bool _syncingNav;
     private readonly PortalSettings _settings = new();
     private string? _lastZip;
-
-    private static readonly string[] StepTitles =
-    {
-        "Portal kimliği", "Görünüm", "Aktarım sınırları", "Alan adı ve dağıtım", "Paketi üret"
-    };
 
     public MainWindow()
     {
         InitializeComponent();
         Title = "Gen Flow — Portal Kurulum Sihirbazı";
+
+        // Custom title bar (WinUI 3): content extends into the caption area.
+        ExtendsContentIntoTitleBar = true;
+        SetTitleBar(AppTitleBar);
+        try { AppWindow.SetIcon("Assets/GenFlow.ico"); } catch { /* icon is decorative */ }
+
         ShowStep(1);
     }
 
@@ -32,12 +34,29 @@ public sealed partial class MainWindow : Window
         Step3.Visibility = _step == 3 ? Visibility.Visible : Visibility.Collapsed;
         Step4.Visibility = _step == 4 ? Visibility.Visible : Visibility.Collapsed;
         Step5.Visibility = _step == 5 ? Visibility.Visible : Visibility.Collapsed;
-        StepIndicator.Text = $"Adım {_step} / 5 — {StepTitles[_step - 1]}";
-        WizardProgress.Value = _step;
         BackBtn.IsEnabled = _step > 1;
         NextBtn.Visibility = _step == 5 ? Visibility.Collapsed : Visibility.Visible;
-        ErrorText.Visibility = Visibility.Collapsed;
+        ErrorBar.IsOpen = false;
         if (_step == 5) UpdateSummary();
+
+        _syncingNav = true;
+        Nav.SelectedItem = Nav.MenuItems[_step - 1];
+        _syncingNav = false;
+    }
+
+    private void Nav_SelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
+    {
+        if (_syncingNav) return;
+        if (args.SelectedItemContainer?.Tag is not string tag || !int.TryParse(tag, out var target)) return;
+        if (target == _step) return;
+        // Leaving the identity step with invalid values would produce a broken
+        // package, so validate before any jump.
+        if (!Collect())
+        {
+            ShowStep(_step);
+            return;
+        }
+        ShowStep(target);
     }
 
     private bool Collect()
@@ -52,10 +71,11 @@ public sealed partial class MainWindow : Window
         var error = _settings.Validate();
         if (error != null)
         {
-            ErrorText.Text = error;
-            ErrorText.Visibility = Visibility.Visible;
+            ErrorBar.Message = error;
+            ErrorBar.IsOpen = true;
             return false;
         }
+        ErrorBar.IsOpen = false;
         return true;
     }
 
@@ -73,9 +93,7 @@ public sealed partial class MainWindow : Window
 
     private void NextBtn_Click(object sender, RoutedEventArgs e)
     {
-        if (_step == 1 && !Collect()) return;
-        if (_step == 3) Collect();
-        if (_step == 4 && !Collect()) return;
+        if (!Collect()) return;
         ShowStep(_step + 1);
     }
 
@@ -90,7 +108,7 @@ public sealed partial class MainWindow : Window
             var desktop = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
             _lastZip = Path.Combine(desktop, $"{_settings.PortalSlug}-genflow.zip");
             await PackageBuilder.BuildAsync(_settings, _lastZip);
-            ResultText.Text = $"✓ Hazır: {_lastZip}\nŞimdi ZIP'i {( _settings.Platform == "netlify" ? "Netlify Drop" : "Vercel")} üzerine sürükleyin. Ayrıntılar ZIP içindeki DEPLOY.txt dosyasında.";
+            ResultText.Text = $"Hazır: {_lastZip}\nŞimdi ZIP'i {(_settings.Platform == "netlify" ? "Netlify Drop" : "Vercel")} üzerine sürükleyin. Ayrıntılar ZIP içindeki DEPLOY.txt dosyasında.";
             OpenFolderBtn.Visibility = Visibility.Visible;
         }
         catch (Exception ex)

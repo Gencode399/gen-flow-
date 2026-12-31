@@ -27,6 +27,15 @@ jobs:
           name: genflow-portal-preview
           path: /tmp/genflow-preview
 
+  native-check:
+    name: Rust çekirdek testleri
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: cargo test (genflow-core)
+        run: cargo test --manifest-path native/genflow-core/Cargo.toml
+
   build-desktop:
     name: WinUI 3 .exe derle
     runs-on: windows-latest
@@ -35,16 +44,37 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
+
+      # --- Rust core -> genflow_core.dll ---
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Rust core derle
+        shell: pwsh
+        run: |
+          cargo build --release --manifest-path native/genflow-core/Cargo.toml
+          New-Item -ItemType Directory -Force native/bin | Out-Null
+          Copy-Item native/genflow-core/target/release/genflow_core.dll native/bin/
+
+      # --- C++ native -> genflow_native.dll ---
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+      - name: C++ native derle
+        shell: pwsh
+        run: |
+          msbuild native/genflow-native/genflow_native.vcxproj /p:Configuration=Release /p:Platform=x64 "/p:SolutionDir=$PWD\native\"
+          if (-not (Test-Path "native/bin/genflow_native.dll")) { throw "genflow_native.dll üretilemedi" }
+
       - name: WinUI 3 uygulamasını yayınla (x64, self-contained)
         shell: pwsh
         run: |
           dotnet publish apps/desktop/GenFlow/GenFlow.csproj `
             -c Release -r win-x64 `
             -o publish/GenFlow
-      - name: EXE kontrolü
+      - name: EXE ve yerel katman kontrolü
         shell: pwsh
         run: |
           if (-not (Test-Path "publish/GenFlow/GenFlow.exe")) { throw "GenFlow.exe üretilemedi" }
+          Get-ChildItem publish/GenFlow -Filter *.dll | Where-Object Name -Match "genflow" | Select-Object Name, Length
           Get-ChildItem publish/GenFlow | Select-Object Name, Length
       - uses: actions/upload-artifact@v4
         with:
